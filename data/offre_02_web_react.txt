@@ -1,0 +1,16 @@
+TechNova Tunis - Stagiaire developpeur web React
+
+Duree : 3 mois
+
+Missions :
+- Developper des interfaces web avec React, HTML, CSS et JavaScript.
+- Integrer des maquettes et consommer des API REST.
+- Travailler en equipe avec Git.
+
+Profil recherche :
+- Etudiant en informatique ou ingenierie informatique.
+- Connaissances en React, JavaScript, HTML/CSS et Git.
+- Projets web personnels ou universitaires apprecies.
+
+Grille d'evaluation (100 points) :
+Competences 60 (React 25, JavaScript 15, HTML/CSS 10, Git 10) | Experiences 25 | Projets 10 | Formation 5
