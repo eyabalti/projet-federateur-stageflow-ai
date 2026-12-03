@@ -1,0 +1,15 @@
+DataLab Tunisie - Stagiaire Data / IA
+
+Duree : 4 mois
+
+Missions :
+- Preparer et analyser des jeux de donnees avec Python et SQL.
+- Entrainer et evaluer des modeles simples de machine learning.
+- Presenter les resultats sous forme de tableaux de bord.
+
+Profil recherche :
+- Etudiant en informatique, option data ou IA.
+- Connaissances en Python, SQL, Pandas et Scikit-learn.
+
+Grille d'evaluation (100 points) :
+Competences 60 (Python 20, SQL 15, Pandas 15, Scikit-learn 10) | Experiences 25 | Projets 10 | Formation 5
