@@ -1,54 +1,68 @@
 # StageFlow AI
 
-StageFlow AI est une plateforme web qui centralise les offres de stage et les candidatures.Elle aide les entreprises à comparer les compétences d'un CV avec celles demandées dans une offre grâce à un micro-service IA.
-Le score IA est indicatif : la décision finale appartient toujours au recruteur.
+Plateforme web qui centralise offres de stage et candidatures, avec un **score IA indicatif** de correspondance CV ↔ offre.
 
----
+**Stack** : React · Spring Boot · FastAPI (micro-service IA) · PostgreSQL 16 + pgvector · Docker Compose
 
-## Membres de l'équipe et rôles
+## Équipe
+Eya Balti (Frontend) · Roua Bayar (Backend/BDD) · Yasmin Souiki (IA) · Azyz Ben Hamouda (Tests/Intégration/Doc)
 
-| Membre | Rôle principal |
-|---|---|
-| **Eya Balti** | Frontend React |
-| **Roua Bayar** | Backend Spring Boot / base de données |
-| **Yasmin Souiki** | Micro-service IA FastAPI |
-| **Azyz Ben Hamouda** | Tests, intégration et documentation |
-
----
-
-## Stack technologique
-
-| Couche | Technologie | À quoi elle sert dans StageFlow AI |
-|---|---|---|
-| **Frontend** | React | Pages et formulaires utilisés par les étudiants, les entreprises et les administrateurs |
-| **Backend principal** | Spring Boot (Java) | Reçoit les requêtes, applique les règles métier, gère les utilisateurs, les offres et les candidatures |
-| **Micro-service IA** | FastAPI (Python) | Réalise uniquement l'analyse CV-offre (extraction NLP et comparaison des compétences) et retourne un score indicatif |
-| **Base de données** | PostgreSQL | Conserve les comptes, les offres, les candidatures et les résultats d'analyse |
-| **Conteneurisation** | Docker Compose | Lance tous les services ensemble pendant le développement et la démonstration |
-
-### Comment les services communiquent
+## Démarrage rapide (base de données)
+```bash
+cp .env.example .env          # puis éditer POSTGRES_PASSWORD
+docker compose up -d
+docker compose ps             # statut "healthy" attendu
 ```
-React  -->  Spring Boot  -->  FastAPI (IA)
-                |
-           PostgreSQL
+Adminer : http://localhost:8081 (Système : PostgreSQL · Serveur : `database` · identifiants du `.env`)
+
+CLI :
+```bash
+docker exec -it stageflow_postgres psql -U stageflow -d stageflow_db -c "\dt"
 ```
-1. L'utilisateur utilise l'application **React**.
-2. React envoie les actions au backend **Spring Boot**.
-3. Spring Boot vérifie les données et les enregistre dans **PostgreSQL**.
-4. Quand une entreprise demande une analyse, Spring Boot envoie le texte du CV et celui de l'offre au service **FastAPI**.
-5. FastAPI renvoie le score et les compétences ; Spring Boot transmet le résultat à React pour l'affichage.
+Rejouer schema + seed : `docker compose down -v && docker compose up -d`
 
----
+## Structure
+```
+ai-service/            PoC CLI, service IA, API FastAPI et benchmark
+data/                  CV fictifs, offres et grilles d'évaluation
+database/              schéma PostgreSQL et données initiales
+docs/                  architecture et rapport de benchmark IA
+tests/                 tests unitaires et API
+docker-compose.yml     PostgreSQL 16 + pgvector + Adminer
+```
 
-## Prérequis d'installation
+Le code React et Spring Boot décrit dans les documents d'architecture n'est pas
+présent dans ce dépôt; le périmètre exécutable ici est le PoC IA et la base de données.
 
+## Exécuter le PoC IA
 
-| Outil | Utilité | Vérification | Téléchargement |
-|---|---|---|---|
-| **Git** | Gérer le code et travailler en équipe | `git --version` | https://git-scm.com/downloads |
-| **Node.js** (avec npm) | Lancer le frontend React | `node -v` puis `npm -v` | https://nodejs.org |
-| **Java JDK** (17 ou plus) et **Maven** | Lancer le backend Spring Boot | `java -version` puis `mvn -v` | https://adoptium.net |
-| **Python 3.11+** (avec pip) | Lancer le micro-service IA FastAPI | `python --version` puis `pip --version` | https://www.python.org/downloads |
-| **Docker Desktop** (avec Docker Compose) | Lancer PostgreSQL et tous les services ensemble | `docker --version` puis `docker compose version` | https://www.docker.com/products/docker-desktop |
+Créer l'environnement et installer les dépendances figées :
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+```
 
+`requirements.txt` liste les dépendances directes; `requirements-lock.txt` fixe
+aussi leurs dépendances transitives pour reproduire l'environnement.
 
+Lancer l'analyse de référence de Yassine :
+```powershell
+.\.venv\Scripts\python.exe ai-service\poc_inference.py --cv "data\cv_01_yassine_benali.pdf" --offer "data\offre_01_java_abc_technologie.txt" --rubric "data\rubrics\offre_01_java.json" --candidate "Yassine Ben Ali" --title "Stage développeur Java"
+```
+
+Lancer l'API et ouvrir Swagger sur http://127.0.0.1:8000/docs :
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir ai-service --reload
+```
+
+Exécuter les tests et régénérer le benchmark :
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe ai-service\run_benchmark.py
+```
+
+Le benchmark signale les CV comme fictifs. Le score reste indicatif et ne remplace
+pas une évaluation humaine.
+
+## Git
+Branches : `main` (stable) ← `develop` (intégration) ← `feature/*`. Commits : Conventional Commits (`feat:`, `fix:`, `docs:`).

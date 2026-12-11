@@ -1,0 +1,67 @@
+{
+  "grid_name": "TechNova Tunis - Developpeur web React",
+  "version": 1,
+  "competences": [
+    {
+      "name": "React",
+      "points": 20,
+      "aliases": ["React"]
+    },
+    {
+      "name": "JavaScript",
+      "points": 15,
+      "aliases": ["JavaScript", "JS"]
+    },
+    {
+      "name": "HTML",
+      "points": 10,
+      "aliases": ["HTML"]
+    },
+    {
+      "name": "CSS",
+      "points": 10,
+      "aliases": ["CSS"]
+    },
+    {
+      "name": "Git",
+      "points": 5,
+      "aliases": ["Git", "GitHub", "GitLab"]
+    }
+  ],
+  "experiences": [
+    {
+      "name": "Stage en entreprise",
+      "points": 10,
+      "match": "any",
+      "keywords": ["stage", "internship"]
+    },
+    {
+      "name": "Experience en developpement web",
+      "points": 10,
+      "match": "any",
+      "keywords": ["developpement web", "developpeur web"]
+    },
+    {
+      "name": "Travail en equipe",
+      "points": 5,
+      "match": "any",
+      "keywords": ["travail en equipe", "equipe"]
+    }
+  ],
+  "projets": [
+    {
+      "name": "Projet web personnel ou universitaire",
+      "points": 10,
+      "match": "any",
+      "keywords": ["projet web", "application web", "projet universitaire"]
+    }
+  ],
+  "formation": [
+    {
+      "name": "Formation en informatique",
+      "points": 5,
+      "match": "any",
+      "keywords": ["informatique", "ingenierie informatique"]
+    }
+  ]
+}

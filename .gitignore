@@ -1,0 +1,18 @@
+@'
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+node_modules/
+target/
+build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/
+.vscode/
+uploads/
+results/
+'@ | Set-Content ".gitignore" -Encoding UTF8
