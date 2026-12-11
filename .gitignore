@@ -4,13 +4,15 @@
 !.env.example
 
 # Dépendances / build
+.venv/
+venv/
 node_modules/
 target/
 build/
 dist/
 __pycache__/
 *.pyc
-.venv/
+.pytest_cache/
 
 # IDE / OS
 .idea/
@@ -20,3 +22,4 @@ __pycache__/
 
 # Fichiers uploadés (CV réels) — ne pas versionner
 uploads/
+results/

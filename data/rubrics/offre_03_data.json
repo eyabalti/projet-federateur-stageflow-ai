@@ -1,0 +1,62 @@
+{
+  "grid_name": "DataLab - Data et IA",
+  "version": 1,
+  "competences": [
+    {
+      "name": "Python",
+      "points": 20,
+      "aliases": ["Python", "Python 3"]
+    },
+    {
+      "name": "SQL",
+      "points": 15,
+      "aliases": ["SQL", "MySQL", "PostgreSQL", "SQLite"]
+    },
+    {
+      "name": "Pandas",
+      "points": 15,
+      "aliases": ["Pandas"]
+    },
+    {
+      "name": "Scikit-learn",
+      "points": 10,
+      "aliases": ["Scikit-learn", "scikit learn", "sklearn"]
+    }
+  ],
+  "experiences": [
+    {
+      "name": "Stage en entreprise",
+      "points": 10,
+      "match": "any",
+      "keywords": ["stage", "internship"]
+    },
+    {
+      "name": "Experience en analyse de donnees",
+      "points": 10,
+      "match": "any",
+      "keywords": ["analyse de donnees", "traitement de donnees", "data analyst"]
+    },
+    {
+      "name": "Experience en machine learning",
+      "points": 5,
+      "match": "any",
+      "keywords": ["machine learning", "apprentissage automatique", "modele predictif"]
+    }
+  ],
+  "projets": [
+    {
+      "name": "Projet Data ou intelligence artificielle",
+      "points": 10,
+      "match": "any",
+      "keywords": ["projet data", "projet d'analyse de donnees", "projet machine learning", "projet ia"]
+    }
+  ],
+  "formation": [
+    {
+      "name": "Formation en informatique, data ou IA",
+      "points": 5,
+      "match": "any",
+      "keywords": ["informatique", "data", "intelligence artificielle"]
+    }
+  ]
+}

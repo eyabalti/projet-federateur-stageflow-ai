@@ -1,0 +1,11 @@
+# Dépendances directes de l'application
+fastapi==0.165.2
+pydantic==2.14.4
+pypdf==5.9.0
+scikit-learn==1.9.1
+uvicorn==0.55.0
+
+# Dépendances directes des tests
+anyio==4.16.0
+httpx==0.29.0
+pytest==9.2.0
