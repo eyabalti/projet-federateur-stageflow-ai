@@ -78,6 +78,36 @@ def normalize(text: str) -> str:
     ).strip()
 
 
+def repair_spaced_pdf_text(text: str) -> str:
+    repaired_lines: list[str] = []
+
+    for line in text.splitlines():
+        tokens = line.split()
+        if (
+            len(tokens) >= 3
+            and all(len(token) == 1 for token in tokens)
+        ):
+            if all(token.isalpha() and token.isupper() for token in tokens):
+                repaired_lines.append("".join(tokens))
+                continue
+
+            rebuilt = tokens[0]
+            previous = tokens[0]
+
+            for token in tokens[1:]:
+                if token.isalpha() and token.isupper() and previous.isalpha() and previous.islower():
+                    rebuilt += " " + token
+                else:
+                    rebuilt += token
+                previous = token
+
+            repaired_lines.append(rebuilt)
+        else:
+            repaired_lines.append(line)
+
+    return "\n".join(repaired_lines)
+
+
 # -------------------------------------------------
 # 2. LECTURE DES DOCUMENTS PDF ET TXT
 # -------------------------------------------------
@@ -109,6 +139,7 @@ def extract_text(file_path: Path) -> str:
                 page.extract_text() or ""
                 for page in reader.pages
             )
+            text = repair_spaced_pdf_text(text)
 
         except AnalysisError:
             raise

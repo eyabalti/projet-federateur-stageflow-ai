@@ -10,12 +10,12 @@ Le seul score de référence fourni par le dossier pédagogique est celui de Yas
 
 | Candidat | Offre / grille | Score /100 | Similarité TF-IDF | Latence (ms) | Validation Pydantic |
 |---|---|---:|---:|---:|---|
-| Yassine Ben Ali | Stage développeur Java | 74 | 0.4226 | 62.04 | Valide |
-| Mariem Jlassi | Stage développeur Java | 73 | 0.4640 | 28.96 | Valide |
-| Omar Trabelsi | Stage développeur React | 80 | 0.3642 | 33.41 | Valide |
-| Ines Mansouri | Stage Data Python | 75 | 0.4696 | 33.87 | Valide |
-| Karim Dridi | Stage développeur Java | 73 | 0.3544 | 23.76 | Valide |
-| Nour Benyoussef | Stage développeur Java | 23 | 0.2404 | 18.64 | Valide |
+| Yassine Ben Ali | Stage développeur Java | 74 | 0.4226 | 38.66 | Valide |
+| Mariem Jlassi | Stage développeur Java | 73 | 0.4640 | 22.50 | Valide |
+| Omar Trabelsi | Stage développeur React | 80 | 0.3642 | 19.71 | Valide |
+| Ines Mansouri | Stage Data Python | 75 | 0.4696 | 21.91 | Valide |
+| Karim Dridi | Stage développeur Java | 73 | 0.3544 | 19.28 | Valide |
+| Nour Benyoussef | Stage développeur Java | 23 | 0.2404 | 15.64 | Valide |
 
 ## Mesures et contrôle qualité
 
@@ -23,7 +23,7 @@ Le seul score de référence fourni par le dossier pédagogique est celui de Yas
 - Résultats validés par le schéma Pydantic : 6/6.
 - Correspondance avec le score de référence disponible : 1/1 (Yassine : 74/100).
 - Score moyen calculé : 66.33/100.
-- Latence moyenne / médiane / maximale : 33.45 / 31.18 / 62.04 ms.
+- Latence moyenne / médiane / maximale : 22.95 / 20.81 / 38.66 ms.
 - Similarité TF-IDF : proximité textuelle, pas une probabilité ni une mesure de précision.
 - Aucun score de précision statistique n'est revendiqué : cinq cas ne disposent pas de vérité terrain validée.
 - Le critère de durée de la grille Java reste non attribué tant que l'entreprise n'a pas défini de seuil.
