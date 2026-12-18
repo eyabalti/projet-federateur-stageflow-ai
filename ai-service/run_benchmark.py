@@ -82,9 +82,9 @@ def build_report() -> str:
                 offer_title=case.offer_title,
             )
         )
-        if result.latency_ms >= 5000:
+        if result.latency_ms >= 240_000:
             raise RuntimeError(
-                f"La latence de {case.candidate} dépasse la cible de 5 secondes."
+                f"La latence de {case.candidate} dépasse les 240 secondes."
             )
         if (
             case.expected_score is not None
@@ -156,10 +156,11 @@ def build_report() -> str:
             "",
             "## Périmètre et méthode",
             "",
-            "Benchmark local reproductible du moteur déterministe à règles et TF-IDF. "
+            "Benchmark local du moteur sémantique Ollama avec citations vérifiées. "
             "Les six CV du dépôt sont fictifs; aucune donnée de candidat réel n'est utilisée.",
             "Chaque mesure correspond à une analyse dans le processus courant. "
-            "La latence est calculée par `AIService.analyze` et doit rester sous 5 secondes.",
+            "La latence inclut l'inférence locale et doit rester sous le délai Ollama de 240 secondes. "
+            "Elle dépend fortement du matériel et du chargement initial du modèle.",
             "Le seul score de référence fourni par le dossier pédagogique est celui de "
             "Yassine (74/100); les cinq autres scores sont des sorties de grille, pas "
             "des vérités terrain.",

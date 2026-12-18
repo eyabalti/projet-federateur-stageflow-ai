@@ -3,11 +3,17 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ai_service import AIService, AnalysisError
+from ai_service import AIService, AnalysisError, repair_spaced_pdf_text
 from schemas.models import AIAnalysisResult, AnalysisInput, CriterionResult
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_repair_spaced_pdf_text_rebuilds_character_spaced_words() -> None:
+    extracted = "P r o f i l e\nJ a v a\nS p r i n g B o o t\nS Q L"
+
+    assert repair_spaced_pdf_text(extracted) == "Profile\nJava\nSpring Boot\nSQL"
 
 
 def test_yassine_matches_pedagogical_reference_score() -> None:
