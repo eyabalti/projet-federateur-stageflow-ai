@@ -1,28 +1,30 @@
 ﻿# Frontend - StageFlow AI
 
-Application web de la plateforme, développée avec **React** et **Vite**.
-Responsable : Eya Balti.
+Application web marketing réalisée avec **React** et **Vite**.
 
-## Rôle dans l'architecture
-- Interface utilisateur pour les 3 profils : étudiant, entreprise, administrateur
-- Appelle l'API Spring Boot (REST, JSON, jeton JWT)
-- N'accède jamais directement à la base de données ni au service IA
+## Démarrage
 
-## Informations techniques
-| Élément | Valeur |
-|---|---|
-| Framework | React + Vite |
-| Port local | 5173 |
-| API appelée | http://localhost:8080/api (variable `VITE_API_URL`) |
+```bash
+cd frontend
+npm install
+cp .env.local.example .env.local
+npm run dev
+```
 
-## À faire lors des prochaines séances
-- [ ] Initialiser le projet React avec Vite
-- [ ] Mettre en place le routage et la structure des pages
-- [ ] Pages publiques : liste et détail des offres
-- [ ] Espace étudiant : profil, dépôt de CV, candidatures
-- [ ] Espace entreprise : offres, candidatures, affichage du score IA
-- [ ] Espace administrateur : gestion des comptes et modération
-- [ ] Connexion à l'API (authentification JWT)
+Le frontend est accessible sur `http://localhost:3000`.
 
-## État
-Branche initialisée, sans code pour le moment.
+## Configuration des API
+
+`VITE_API_URL` définit l’adresse de base de l’API Spring Boot. Le client API partagé centralise les appels et les erreurs réseau; le laboratoire IA passe par Spring Boot, qui charge le CV PDF associé puis appelle FastAPI.
+
+```env
+VITE_API_URL=http://localhost:8082
+```
+
+## Structure
+
+- `src/pages/Admin/` : tableaux de bord, utilisateurs et offres administrés
+- `src/pages/Company*` : espace entreprise, offres, profil et laboratoire IA
+- `src/pages/Student*` : espace étudiant, offres et candidatures
+- `src/services/` : appels aux API Spring Boot et FastAPI
+- `src/styles.css` : styles globaux et responsive

@@ -1,0 +1,28 @@
+.sidebar {
+  width: 250px;
+  min-height: 580px;
+  padding: 28px 18px;
+  border-right: 1px solid #e7edf5;
+  background: #fff;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 8px;
+}
+
+.sidebar a {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #5e718e;
+  font-weight: 600;
+}
+
+.sidebar :global(.active) {
+  color: #2474ed;
+  background: #edf4ff;
+}
