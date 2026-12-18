@@ -15,16 +15,18 @@ Responsable : Roua Bayar.
 |---|---|
 | Langage | Java 17 ou 21 |
 | Framework | Spring Boot |
-| Port local | 8080 |
+| Port local | 8082 via `run-backend.ps1` (Spring Boot default : 8080) |
 | Base de données | PostgreSQL 16 (voir `docker-compose.yml`) |
 
-## À faire lors des prochaines séances
-- [ ] Générer le projet Spring Boot (Web, Data JPA, PostgreSQL, Validation, Security)
-- [ ] Configurer la connexion à la base via les variables du `.env`
-- [ ] Créer les entités JPA correspondant aux tables
-- [ ] Authentification JWT (étudiant, entreprise, administrateur)
-- [ ] Endpoints REST : offres, candidatures, CV
-- [ ] Appel HTTP au service IA et enregistrement dans `ai_analyses`
+## Test de la Séance 4
+```powershell
+.\mvnw.cmd clean test
+```
 
-## État
-Branche initialisée, sans code pour le moment.
+Depuis le dossier `backend`, lancez `.\run-backend.ps1` pour démarrer le backend avec la configuration du dépôt.
+Swagger Spring Boot : http://localhost:8082/swagger-ui.html
+Contrat OpenAPI : http://localhost:8082/v3/api-docs
+
+CORS autorisé : http://localhost:3000
+
+L'architecture en couches contient les contrôleurs, services, repositories, DTO et entités sous `src/main/java/com/stageflow`.
