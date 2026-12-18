@@ -82,7 +82,7 @@ sequenceDiagram
     participant IA as FastAPI
 
     RH->>WEB: Demande l'analyse d'une candidature
-    WEB->>API: POST /api/applications/{id}/analyze
+    WEB->>API: POST /api/v1/analyze
     API->>API: Vérifie le rôle et l'accès à la candidature
     API->>DB: Lit le CV et l'offre associés
     API->>IA: Envoie le texte du CV et de l'offre

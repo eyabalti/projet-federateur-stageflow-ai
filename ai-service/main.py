@@ -4,19 +4,81 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parents[1]
 AI_FOLDER = Path(__file__).resolve().parent
 sys.path.insert(0, str(AI_FOLDER))
 
-from ai_service import AIService, AnalysisError
-from schemas.models import AnalysisInput
+from routers.analysis import router as analysis_router
+from routers.documents import router as documents_router
+from routers.analyses import router as analyses_router
+from ai_service import AIService, AnalysisError, SemanticEngineError
+from schemas.models import AIAnalysisResult, AnalysisInput
+
+
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    candidate_name: str = Field(min_length=1, max_length=150)
+    offer_title: str = Field(min_length=5, max_length=200)
+    cv_path: str = Field(min_length=5)
+    offer_path: str = Field(min_length=5)
+    rubric_path: str = Field(min_length=5)
+
+    @model_validator(mode="after")
+    def reject_blank_values(self) -> "PredictRequest":
+        if not self.candidate_name.strip():
+            raise ValueError("Le nom du candidat est obligatoire.")
+        if not self.offer_title.strip():
+            raise ValueError("Le titre de l'offre est obligatoire.")
+        if not self.cv_path.strip() or not self.offer_path.strip() or not self.rubric_path.strip():
+            raise ValueError("Les chemins des documents sont obligatoires.")
+        return self
 
 app = FastAPI(
     title="StageFlow AI",
     description="Micro-service d'analyse des CV et des offres de stage",
     version="1.0.0"
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(analysis_router)
+app.include_router(documents_router)
+app.include_router(analyses_router)
+
+
+@app.post(
+    "/predict",
+    response_model=AIAnalysisResult,
+    status_code=201,
+    summary="Analyser un CV et une offre",
+    description="Execute l'analyse IA sur des fichiers locaux valides et retourne le resultat structure.",
+)
+async def predict(payload: PredictRequest):
+    try:
+        analysis_input = AnalysisInput(
+            cv_path=Path(payload.cv_path),
+            offer_path=Path(payload.offer_path),
+            rubric_path=Path(payload.rubric_path),
+            candidate_name=payload.candidate_name,
+            offer_title=payload.offer_title,
+        )
+        result = await run_in_threadpool(AIService().analyze, analysis_input)
+        return result
+    except SemanticEngineError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+    except AnalysisError as error:
+        raise HTTPException(status_code=422, detail=str(error))
 
 TESTS = {
     "cv-yassine-ben-ali": {
@@ -167,7 +229,9 @@ def run_test(test_id: str):
             f"de l'offre « {test['title']} » : {error}"
         )
         raise HTTPException(
-            status_code=422,
+            status_code=(
+                503 if isinstance(error, SemanticEngineError) else 422
+            ),
             detail={
                 "detail": str(error),
                 "saved_to": str(output_file),

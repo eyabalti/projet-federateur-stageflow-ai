@@ -25,9 +25,15 @@ CREATE TABLE users (
                     CHECK (role IN ('STUDENT', 'COMPANY', 'ADMIN')),
     full_name       VARCHAR(150) NOT NULL,
     company_name    VARCHAR(150),                 -- renseigné si role = COMPANY
+    sector          VARCHAR(150),
+    address         VARCHAR(255),
+    phone           VARCHAR(50),
+    description     TEXT,
     university      VARCHAR(150),                 -- renseigné si role = STUDENT
     study_level     VARCHAR(50),                  -- ex : '3ème année ingénieur'
+    skills          TEXT,                         -- compétences déclarées par l'étudiant
     is_active       BOOLEAN      NOT NULL DEFAULT TRUE,   -- l'admin peut désactiver un compte
+    is_approved     BOOLEAN      NOT NULL DEFAULT FALSE,  -- les comptes doivent être approuvés par l'admin
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_users_company_name CHECK (role <> 'COMPANY' OR company_name IS NOT NULL)
@@ -61,8 +67,8 @@ CREATE TABLE offers (
     location     VARCHAR(100),
     duration     VARCHAR(100),                     -- "durée à convenir", "3 mois"...
     scoring_grid JSONB        NOT NULL DEFAULT '{}'::jsonb,  -- grille d'évaluation de l'entreprise (60/25/10/5)
-    status       VARCHAR(20)  NOT NULL DEFAULT 'PUBLISHED'
-                 CHECK (status IN ('DRAFT', 'PUBLISHED', 'CLOSED', 'REMOVED')),  -- REMOVED = retirée par l'admin
+    status       VARCHAR(20)  NOT NULL DEFAULT 'PENDING_APPROVAL'
+                 CHECK (status IN ('PENDING_APPROVAL', 'DRAFT', 'PUBLISHED', 'CLOSED', 'REJECTED', 'REMOVED')),
     created_at   TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -74,10 +80,14 @@ CREATE TABLE applications (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     offer_id     UUID        NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
     student_id   UUID        NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
-    cv_id        UUID        NOT NULL,
+    cv_id        UUID,
     status       VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED'
                  CHECK (status IN ('SUBMITTED', 'UNDER_REVIEW', 'SHORTLISTED', 'ACCEPTED', 'REJECTED')),
     cover_letter TEXT,
+    decision_message TEXT,
+    cv_review_status VARCHAR(30) NOT NULL DEFAULT 'PENDING_REVIEW'
+                   CHECK (cv_review_status IN ('MISSING', 'PENDING_REVIEW', 'APPROPRIATE', 'INAPPROPRIATE')),
+    cv_review_message TEXT,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_application_once UNIQUE (offer_id, student_id),   -- 1 candidature par étudiant et par offre
@@ -87,11 +97,11 @@ CREATE TABLE applications (
 );
 
 -- ------------------------------------------------------------------------------
--- 5. ai_analyses : TRACE IMMUABLE de chaque analyse du micro-service FastAPI
+-- 5. ai_analyses : TRACE des analyses liées à une candidature ou importées librement
 -- ------------------------------------------------------------------------------
 CREATE TABLE ai_analyses (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    application_id    UUID        NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    application_id    UUID        REFERENCES applications(id) ON DELETE CASCADE,
     requested_by      UUID        REFERENCES users(id) ON DELETE SET NULL,  -- recruteur qui a lancé l'analyse
     model_version     VARCHAR(50) NOT NULL,                                  -- ex : 'stageflow-nlp-v0.1'
     status            VARCHAR(20) NOT NULL DEFAULT 'SUCCESS'
@@ -144,6 +154,7 @@ CREATE INDEX idx_offers_grid_gin      ON offers USING GIN (scoring_grid jsonb_pa
 CREATE INDEX idx_applications_offer   ON applications (offer_id);
 CREATE INDEX idx_applications_student ON applications (student_id);
 CREATE INDEX idx_analyses_application ON ai_analyses (application_id);
+CREATE INDEX idx_analyses_requester ON ai_analyses (requested_by, created_at DESC);
 CREATE INDEX idx_analyses_output_gin  ON ai_analyses USING GIN (structured_output jsonb_path_ops);
 CREATE INDEX idx_audit_user_date      ON audit_logs (user_id, created_at DESC);
 

@@ -3,11 +3,11 @@
 -- Mot de passe de TOUS les comptes de démo : Password123!  (hash bcrypt)
 -- ==============================================================================
 
-INSERT INTO users (id, email, hashed_password, role, full_name, company_name, university, study_level) VALUES
-('11111111-1111-4111-8111-111111111111', 'amine.gharbi@stageflow.tn',  '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'ADMIN',   'Amine Gharbi',    NULL,             NULL, NULL),
-('22222222-2222-4222-8222-222222222222', 'sana.bensalem@technova.tn',  '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'COMPANY', 'Sana Ben Salem',  'TechNova Tunis', NULL, NULL),
-('33333333-3333-4333-8333-333333333333', 'yassine.benali@example.com', '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'STUDENT', 'Yassine Ben Ali', NULL, 'Institut supérieur d''informatique', '3ème année ingénieur'),
-('44444444-4444-4444-8444-444444444444', 'mariem.jlassi@example.com',  '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'STUDENT', 'Mariem Jlassi',   NULL, 'Institut supérieur d''informatique', '3ème année ingénieur');
+INSERT INTO users (id, email, hashed_password, role, full_name, company_name, university, study_level, is_approved) VALUES
+('11111111-1111-4111-8111-111111111111', 'amine.gharbi@stageflow.tn',  '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'ADMIN',   'Amine Gharbi',    NULL,             NULL, NULL, TRUE),
+('22222222-2222-4222-8222-222222222222', 'sana.bensalem@technova.tn',  '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'COMPANY', 'Sana Ben Salem',  'TechNova Tunis', NULL, NULL, TRUE),
+('33333333-3333-4333-8333-333333333333', 'yassine.benali@example.com', '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'STUDENT', 'Yassine Ben Ali', NULL, 'Institut supérieur d''informatique', '3ème année ingénieur', TRUE),
+('44444444-4444-4444-8444-444444444444', 'mariem.jlassi@example.com',  '$2a$10$EolNFmQWKWZNm4DI5.hma.s3BaWOil5XR.6XVcXc6/c.uEIGmlD2G', 'STUDENT', 'Mariem Jlassi',   NULL, 'Institut supérieur d''informatique', '3ème année ingénieur', TRUE);
 
 INSERT INTO cv_documents (id, student_id, file_name, file_path, file_size_bytes, extracted_text) VALUES
 ('aaaaaaa1-0000-4000-8000-000000000001', '33333333-3333-4333-8333-333333333333', 'cv_yassine_benali.pdf', 'data/cv_01_yassine_benali.pdf', 2679,
