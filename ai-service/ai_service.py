@@ -5,7 +5,6 @@ import os
 import re
 import time
 import unicodedata
-
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -13,18 +12,12 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from dotenv import load_dotenv
-from pypdf import PdfReader
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
+from schemas.models import AIAnalysisResult, AnalysisInput, Category, CriterionResult
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-
-from schemas.models import (
-    AIAnalysisResult,
-    AnalysisInput,
-    Category,
-    CriterionResult
-)
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
@@ -292,7 +285,7 @@ def extract_text(file_path: Path) -> str:
         except AnalysisError:
             raise
 
-        except Exception as error:
+        except (OSError, PdfReadError, TypeError, ValueError) as error:
 
             raise AnalysisError(
                 f"Impossible de lire le PDF : {error}"
@@ -738,9 +731,11 @@ def request_ollama_semantic_analysis(
     base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     try:
         parsed_url = urlparse(base_url)
-        parsed_url.port
+        port = parsed_url.port
     except ValueError as error:
         raise SemanticEngineError("OLLAMA_BASE_URL n'est pas une URL locale valide.") from error
+    if port == 0:
+        raise SemanticEngineError("OLLAMA_BASE_URL n'est pas une URL locale valide.")
     local_hosts = {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
     if parsed_url.scheme != "http" or parsed_url.hostname not in local_hosts:
         raise SemanticEngineError(
