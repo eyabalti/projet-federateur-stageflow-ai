@@ -28,7 +28,7 @@
       "name": "Stage en entreprise",
       "points": 10,
       "match": "any",
-      "keywords": ["stage", "internship"]
+      "keywords": ["stage", "stagiaire", "internship"]
     },
     {
       "name": "Experience en analyse de donnees",
@@ -45,8 +45,28 @@
   ],
   "projets": [
     {
+      "name": "Projet informatique ou académique",
+      "points": 5,
+      "match": "any",
+      "keywords": [
+        "projet académique",
+        "projet informatique",
+        "projet universitaire",
+        "application web",
+        "application mobile",
+        "plateforme web",
+        "site de présentation",
+        "page web statique",
+        "api",
+        "api rest",
+        "service web",
+        "microservice",
+        "développement logiciel"
+      ]
+    },
+    {
       "name": "Projet Data ou intelligence artificielle",
-      "points": 10,
+      "points": 5,
       "match": "any",
       "keywords": ["projet data", "projet d'analyse de donnees", "projet machine learning", "projet ia"]
     }
