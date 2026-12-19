@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 AI_FOLDER = Path(__file__).resolve().parent
 sys.path.insert(0, str(AI_FOLDER))
 
+from ai_service import AIService, AnalysisError, SemanticEngineError
+from routers.analyses import router as analyses_router
 from routers.analysis import router as analysis_router
 from routers.documents import router as documents_router
-from routers.analyses import router as analyses_router
-from ai_service import AIService, AnalysisError, SemanticEngineError
 from schemas.models import AIAnalysisResult, AnalysisInput
 
 

@@ -1,7 +1,6 @@
 
 import argparse
 import sys
-
 from pathlib import Path
 
 # Ajouter ai-service au chemin Python

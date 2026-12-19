@@ -8,7 +8,6 @@ from ai_service import (
     load_rubric,
 )
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 

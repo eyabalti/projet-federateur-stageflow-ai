@@ -1,17 +1,19 @@
-import uuid
-from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+import uuid
+from datetime import UTC, datetime
 
 from ai_service import AnalysisError, SemanticEngineError
-from database import get_db
+from fastapi import APIRouter, Depends, HTTPException, status
 from models.stageflow import AiAnalysis
 from schemas.analysis import AnalysisRequest, AnalysisResponse
 from services.ai_text_service import analyze_text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from database import get_db
 
 router = APIRouter(prefix="/api/v1", tags=["Analyse IA"])
+DB_DEPENDENCY = Depends(get_db)
 
 
 @router.post(
@@ -21,7 +23,7 @@ router = APIRouter(prefix="/api/v1", tags=["Analyse IA"])
     summary="Analyser un CV et une offre",
     description="Compare le CV a l'offre, calcule les scores et persiste le resultat.",
 )
-def analyze(payload: AnalysisRequest, db: Session = Depends(get_db)):
+def analyze(payload: AnalysisRequest, db: Session = DB_DEPENDENCY):
     try:
         result = analyze_text(
             cv_text=payload.cv_text,
@@ -35,6 +37,7 @@ def analyze(payload: AnalysisRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=422, detail=str(error)) from error
 
     analysis_id = uuid.uuid4()
+
     record = AiAnalysis(
         id=analysis_id,
         application_id=payload.application_id,
@@ -55,7 +58,7 @@ def analyze(payload: AnalysisRequest, db: Session = Depends(get_db)):
             "similarity_score": result["similarity_score"],
         },
         latency_ms=result["latency_ms"],
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
 
     try:
@@ -64,7 +67,10 @@ def analyze(payload: AnalysisRequest, db: Session = Depends(get_db)):
         db.refresh(record)
     except SQLAlchemyError as error:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Erreur de persistance en PostgreSQL.") from error
+        raise HTTPException(
+            status_code=500,
+            detail="Erreur de persistance en PostgreSQL.",
+        ) from error
 
     return AnalysisResponse(
         id=analysis_id,

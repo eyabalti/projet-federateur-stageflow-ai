@@ -1,12 +1,11 @@
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
+import ai_service
 import anyio
 import httpx
-
 import main
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -116,3 +115,100 @@ def test_swagger_documents_all_registered_test_routes() -> None:
     operations = openapi_response.json()["paths"]
     assert "/tests/{test_id}/run" in operations
     assert "post" in operations["/tests/{test_id}/run"]
+
+
+def test_v1_analyze_contract_exists_in_openapi() -> None:
+    openapi_response = request("GET", "/openapi.json")
+    operation = openapi_response.json()["paths"]["/api/v1/analyze"]["post"]
+
+    assert openapi_response.status_code == 200
+    assert operation["responses"]["201"]
+    assert "requestBody" in operation
+
+
+def test_v1_analyze_rejects_short_cv_with_422() -> None:
+    async def send_request() -> httpx.Response:
+        transport = httpx.ASGITransport(app=main.app)
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://testserver",
+        ) as client:
+            return await client.post(
+                "/api/v1/analyze",
+                json={
+                    "application_id": "ccccccc1-0000-4000-8000-000000000001",
+                    "candidate_name": "Yassine Ben Ali",
+                    "offer_title": "Stage développeur Java",
+                    "cv_text": "court",
+                    "offer_text": "Stage Java avec SQL, Spring Boot et Git.",
+                },
+            )
+
+    response = anyio.run(send_request)
+
+    assert response.status_code == 422
+
+
+def test_predict_route_returns_201_and_reference_score() -> None:
+    async def send_request() -> httpx.Response:
+        transport = httpx.ASGITransport(app=main.app)
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://testserver",
+        ) as client:
+            return await client.post(
+                "/predict",
+                json={
+                    "cv_path": str(ROOT / "data/cv_01_yassine_benali.pdf"),
+                    "offer_path": str(ROOT / "data/offre_01_java_abc_technologie.txt"),
+                    "rubric_path": str(ROOT / "data/rubrics/offre_01_java.json"),
+                    "candidate_name": "Yassine Ben Ali",
+                    "offer_title": "Stage developpeur Java",
+                },
+            )
+
+    response = anyio.run(send_request)
+
+    assert response.status_code == 201
+    payload = response.json()
+    assert payload["score_total"] == 74
+    assert payload["rubric_name"] == "Entreprise ABC - Java"
+    assert payload["rubric_version"] == 1
+    assert payload["details"][0]["name"] == "Java"
+    assert payload["details"][0]["max_points"] == 20
+    assert "evidence" in payload["details"][0]
+    assert "explanation" in payload["details"][0]
+
+
+def test_predict_reports_local_model_unavailable_as_503(monkeypatch) -> None:
+    def unavailable(*_args, **_kwargs):
+        raise ai_service.SemanticEngineError(
+            "Le moteur sémantique local Ollama est indisponible."
+        )
+
+    monkeypatch.setattr(
+        ai_service,
+        "request_ollama_semantic_analysis",
+        unavailable,
+    )
+    async def send_request() -> httpx.Response:
+        transport = httpx.ASGITransport(app=main.app)
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://testserver",
+        ) as client:
+            return await client.post(
+                "/predict",
+                json={
+                    "cv_path": str(ROOT / "data/cv_01_yassine_benali.pdf"),
+                    "offer_path": str(ROOT / "data/offre_01_java_abc_technologie.txt"),
+                    "rubric_path": str(ROOT / "data/rubrics/offre_01_java.json"),
+                    "candidate_name": "Yassine Ben Ali",
+                    "offer_title": "Stage developpeur Java",
+                },
+            )
+
+    response = anyio.run(send_request)
+
+    assert response.status_code == 503
+    assert "Ollama est indisponible" in response.json()["detail"]
