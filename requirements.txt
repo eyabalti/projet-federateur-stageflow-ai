@@ -9,3 +9,6 @@ uvicorn==0.55.0
 anyio==4.16.0
 httpx==0.29.0
 pytest==9.2.0
+sqlalchemy==2.0.44
+psycopg2-binary==2.9.11
+python-dotenv==1.2.1
