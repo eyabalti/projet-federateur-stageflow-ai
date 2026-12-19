@@ -1,0 +1,80 @@
+
+name: CD StageFlow - Docker
+
+on:
+  workflow_run:
+    workflows: ["CI StageFlow"]
+    types:
+      - completed
+    branches:
+      - develop
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Construire et publier les images Docker
+
+    if: >-
+      ${{
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'
+      }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Recuperer le code dont les tests ont reussi
+      - name: Recuperer le code valide
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # 2. Mettre le nom du proprietaire en minuscules
+      - name: Nommer les images
+        run: |
+          echo "OWNER_LC=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_ENV
+
+      # 3. Se connecter a GitHub Container Registry
+      - name: Connexion GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 4. Construire et publier le Backend Java
+      - name: Construire et publier Backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER_LC }}/stageflow-backend:${{ github.event.workflow_run.head_sha }}
+            ghcr.io/${{ env.OWNER_LC }}/stageflow-backend:latest
+
+      # 5. Construire et publier le Frontend React
+      - name: Construire et publier Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args: |
+            VITE_API_URL=/api
+          tags: |
+            ghcr.io/${{ env.OWNER_LC }}/stageflow-frontend:${{ github.event.workflow_run.head_sha }}
+            ghcr.io/${{ env.OWNER_LC }}/stageflow-frontend:latest
+
+      # 6. Construire et publier le Service IA Python
+      - name: Construire et publier Service IA
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ai-service/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER_LC }}/stageflow-ai:${{ github.event.workflow_run.head_sha }}
+            ghcr.io/${{ env.OWNER_LC }}/stageflow-ai:latest
