@@ -25,11 +25,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
 
       - name: Executer les tests Java
         run: |
-          chmod +x backend/mvnw
-          ./backend/mvnw -B -f backend/pom.xml clean verify
+          mvn --version
+          mvn -B -f backend/pom.xml clean verify
 
   ai-python:
     name: Tests Service IA
