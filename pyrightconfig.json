@@ -1,0 +1,11 @@
+{
+  "include": [
+    "ai-service",
+    "tests"
+  ],
+  "extraPaths": [
+    "ai-service"
+  ],
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "standard"
+}

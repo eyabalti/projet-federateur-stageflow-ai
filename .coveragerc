@@ -1,0 +1,4 @@
+[run]
+omit =
+    */poc_inference.py
+    */run_benchmark.py

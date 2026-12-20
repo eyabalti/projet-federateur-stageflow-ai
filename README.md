@@ -1,3 +1,4 @@
+
 # StageFlow AI
 
 Plateforme web qui centralise offres de stage et candidatures, avec un **score IA indicatif** de correspondance CV ↔ offre.

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -14,6 +14,15 @@ class AnalysisRequest(StrictModel):
     offer_title: str = Field(min_length=5, max_length=200)
     cv_text: str = Field(min_length=5)
     offer_text: str = Field(min_length=5)
+
+    @field_validator("application_id", "requested_by", mode="before")
+    @classmethod
+    def parse_uuid(cls, value):
+        if value is None or isinstance(value, UUID):
+            return value
+        if isinstance(value, str):
+            return UUID(value)
+        return value
 
     @model_validator(mode="after")
     def reject_blank_text(self) -> "AnalysisRequest":
