@@ -12,7 +12,7 @@ class AnalysisRequest(StrictModel):
     requested_by: UUID | None = None
     candidate_name: str = Field(min_length=1, max_length=150)
     offer_title: str = Field(min_length=5, max_length=200)
-    cv_text: str = Field(min_length=5)
+    cv_text: str = Field(min_length=20)
     offer_text: str = Field(min_length=5)
 
     @field_validator("application_id", "requested_by", mode="before")
