@@ -1,10 +1,10 @@
 from importlib import import_module
 
+from ai_service import AnalysisError, SemanticEngineError
+from main import app
 from sqlalchemy.exc import SQLAlchemyError
 
-from ai_service import AnalysisError, SemanticEngineError
 from database import get_db
-from main import app
 
 analysis_router = import_module("routers.analysis")
 

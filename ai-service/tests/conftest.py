@@ -12,6 +12,7 @@ sys.path.insert(0, str(AI_SERVICE_DIR))
 # Importer l'application FastAPI.
 # À ADAPTER si ton fichier ou ta variable portent un autre nom.
 from main import app
+
 from database import get_db
 
 
