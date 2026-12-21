@@ -1,3 +1,5 @@
+![CI StageFlow](https://github.com/eyabalti/projet-federateur-stageflow-ai/actions/workflows/ci.yml/badge.svg)
+
 # StageFlow AI
 
 StageFlow AI est une plateforme web qui centralise les offres de stage et les candidatures.Elle aide les entreprises à comparer les compétences d'un CV avec celles demandées dans une offre grâce à un micro-service IA.
