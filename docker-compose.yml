@@ -1,7 +1,7 @@
 
 # ==============================================================================
 # StageFlow AI — docker-compose.yml
-# Déploiement complet : Frontend + Backend + AI + PostgreSQL + Adminer
+# Déploiement : Frontend + Backend + AI + PostgreSQL + Adminer
 # ==============================================================================
 
 services:
@@ -40,7 +40,7 @@ services:
       - stageflow_network
 
   # ============================================================================
-  # 2. ADMINER — Interface d'administration de PostgreSQL
+  # 2. ADMINER — Administration PostgreSQL
   # ============================================================================
   adminer:
     image: adminer:latest
@@ -72,10 +72,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-stageflow_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-stageflow}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+
       JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+
       AI_SERVICE_URL: http://ai-service:8000
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-300}
+
       MAIL_HOST: ${MAIL_HOST:-smtp.ethereal.email}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
@@ -86,6 +89,10 @@ services:
 
     ports:
       - "8082:8080"
+
+    # Volume partagé pour les CV
+    volumes:
+      - stageflow_uploads:/data/uploads
 
     depends_on:
       database:
@@ -102,6 +109,7 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: /
+
     image: ghcr.io/eyabalti/stageflow-frontend:latest
     container_name: stageflow_frontend
     restart: unless-stopped
@@ -126,6 +134,10 @@ services:
     ports:
       - "8000:8000"
 
+    # Même volume que le Backend
+    volumes:
+      - stageflow_uploads:/data/uploads
+
     depends_on:
       database:
         condition: service_healthy
@@ -134,14 +146,17 @@ services:
       - stageflow_network
 
 # ==============================================================================
-# VOLUMES — Persistance des données PostgreSQL
+# VOLUMES — Persistance PostgreSQL et partage des CV
 # ==============================================================================
 volumes:
   postgres_data:
     name: stageflow_postgres_data
 
+  stageflow_uploads:
+    name: stageflow_uploads
+
 # ==============================================================================
-# NETWORK — Réseau de communication Docker
+# NETWORK — Réseau Docker
 # ==============================================================================
 networks:
   stageflow_network:
