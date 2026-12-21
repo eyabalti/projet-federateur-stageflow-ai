@@ -72,6 +72,17 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-stageflow_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-stageflow}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+      JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-300}
+      MAIL_HOST: ${MAIL_HOST:-smtp.ethereal.email}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-StageFlow <no-reply@stageflow.local>}
 
     ports:
       - "8082:8080"
@@ -87,6 +98,10 @@ services:
   # 4. FRONTEND — React Application
   # ============================================================================
   frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /
     image: ghcr.io/eyabalti/stageflow-frontend:latest
     container_name: stageflow_frontend
     restart: unless-stopped
