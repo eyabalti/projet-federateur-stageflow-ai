@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 2684 >>
+stream
+0.10 0.22 0.38 rg BT /F2 19 Tf 1 0 0 1 48 795 Tm (CV DE DEMONSTRATION - CANDIDAT FICTIF) Tj ET
+0.75 0.20 0.16 rg BT /F2 8 Tf 1 0 0 1 48 775 Tm (GRILLE DATA / IA | DONNEES INVENTEES | NE PAS UTILISER POUR POSTULER) Tj ET
+0.16 0.22 0.32 rg BT /F1 9 Tf 1 0 0 1 48 758 Tm (Contact fictif : demo@example.invalid | Telephone : +000 000 000) Tj ET
+0.02 0.48 0.53 rg BT /F2 12 Tf 1 0 0 1 48 725 Tm (Profil) Tj ET
+0.78 w 48 720 m 547 720 l S
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 706 Tm (Etudiant fictif en informatique, interesse par l analyse de donnees et le machine learning.) Tj ET
+0.02 0.48 0.53 rg BT /F2 12 Tf 1 0 0 1 48 672 Tm (Formation) Tj ET
+0.78 w 48 667 m 547 667 l S
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 653 Tm (Licence en informatique - cursus fictif | 2023-2026) Tj ET
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 637 Tm (Cours : programmation Python, bases de donnees, statistiques et apprentissage automatique.) Tj ET
+0.02 0.48 0.53 rg BT /F2 12 Tf 1 0 0 1 48 603 Tm (Competences techniques) Tj ET
+0.78 w 48 598 m 547 598 l S
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 584 Tm (Python | SQL | Pandas | Scikit-learn) Tj ET
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 568 Tm (Nettoyage, exploration et modelisation de jeux de donnees fictifs.) Tj ET
+0.02 0.48 0.53 rg BT /F2 12 Tf 1 0 0 1 48 534 Tm (Experience professionnelle) Tj ET
+0.78 w 48 529 m 547 529 l S
+0.16 0.22 0.32 rg BT /F2 10 Tf 1 0 0 1 48 515 Tm (Stage en entreprise | Exemple Data \(organisation fictive\) | juin-septembre 2025) Tj ET
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 499 Tm (Analyse de donnees de ventes avec Python et SQL; reporting et controle qualite.) Tj ET
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 483 Tm (Experience en machine learning : prototype de modele predictif avec Scikit-learn.) Tj ET
+0.02 0.48 0.53 rg BT /F2 12 Tf 1 0 0 1 48 449 Tm (Projets realises) Tj ET
+0.78 w 48 444 m 547 444 l S
+0.16 0.22 0.32 rg BT /F2 10 Tf 1 0 0 1 48 430 Tm (Projet universitaire : application web de presentation de donnees | 2025) Tj ET
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 414 Tm (Page web statique en HTML/CSS pour presenter des indicateurs fictifs.) Tj ET
+0.16 0.22 0.32 rg BT /F2 10 Tf 1 0 0 1 48 390 Tm (Projet Data : analyse de donnees fictives avec Pandas et SQL.) Tj ET
+0.16 0.22 0.32 rg BT /F1 10 Tf 1 0 0 1 48 374 Tm (Projet machine learning : classification de demonstration avec Scikit-learn.) Tj ET
+0.42 0.48 0.56 rg BT /F1 8 Tf 1 0 0 1 48 330 Tm (Note : stages, organisme, projets et resultats ci-dessus sont fictifs et crees pour tester) Tj ET
+0.42 0.48 0.56 rg BT /F1 8 Tf 1 0 0 1 48 317 Tm (la grille d evaluation StageFlow. Ce document ne represente pas un vrai parcours.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3185
+%%EOF

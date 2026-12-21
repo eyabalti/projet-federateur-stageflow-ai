@@ -1,0 +1,105 @@
+package com.stageflow.service;
+
+import java.net.URI;
+import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
+import com.stageflow.dto.AiPredictRequest;
+import com.stageflow.dto.AiPredictResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class AiClientService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AiClientService.class);
+
+    private final RestClient aiRestClient;
+    private final ObjectMapper objectMapper;
+
+    public AiClientService(RestClient aiRestClient, ObjectMapper objectMapper) {
+        this.aiRestClient = aiRestClient;
+        this.objectMapper = objectMapper;
+    }
+
+    public AiPredictResponse predict(AiPredictRequest request) {
+        try {
+            return aiRestClient.post()
+                .uri(URI.create("/predict"))
+                .body(request)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (httpRequest, httpResponse) -> {
+                    HttpStatusCode status = httpResponse.getStatusCode();
+                    String detail = readErrorDetail(httpResponse.getBody().readAllBytes(), status.value());
+                    if (status.is4xxClientError()) {
+                        throw new ResponseStatusException(status, "Erreur de validation IA : " + detail);
+                    }
+                    throw new RestClientException(
+                        "Erreur IA FastAPI : HTTP " + status.value() + " - " + detail);
+                })
+                .body(AiPredictResponse.class);
+        } catch (ResourceAccessException exception) {
+            if (isTimeout(exception)) {
+                throw new ResponseStatusException(
+                    org.springframework.http.HttpStatus.GATEWAY_TIMEOUT,
+                    "Le micro-service IA n’a pas répondu dans le délai autorisé.",
+                    exception
+                );
+            }
+            throw new IllegalStateException("Service IA indisponible", exception);
+        } catch (RestClientException exception) {
+            throw new IllegalStateException("Service IA indisponible", exception);
+        }
+    }
+
+    private boolean isTimeout(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SocketTimeoutException || cause instanceof HttpTimeoutException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String readErrorDetail(byte[] responseBody, int status) {
+        try {
+            JsonNode detail = objectMapper.readTree(responseBody).path("detail");
+            if (detail.isTextual() && !detail.asText().isBlank()) {
+                return detail.asText();
+            }
+            if (detail.isArray()) {
+                String messages = StreamSupport.stream(detail.spliterator(), false)
+                    .map(error -> {
+                        String message = error.path("msg").asText();
+                        JsonNode location = error.path("loc");
+                        String field = location.isArray()
+                            ? StreamSupport.stream(location.spliterator(), false)
+                                .map(JsonNode::asText)
+                                .filter(part -> !part.equals("body"))
+                                .collect(Collectors.joining("."))
+                            : "";
+                        return message.isBlank() ? "" : field.isBlank() ? message : field + ": " + message;
+                    })
+                    .filter(message -> !message.isBlank())
+                    .collect(Collectors.joining("; "));
+                if (!messages.isBlank()) {
+                    return messages;
+                }
+            }
+        } catch (JacksonException exception) {
+            LOGGER.warn("FastAPI returned a non-JSON error response (HTTP {}).", status, exception);
+        }
+        return "FastAPI a refusé la requête (HTTP " + status + ").";
+    }
+}

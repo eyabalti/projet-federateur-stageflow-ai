@@ -1,0 +1,21 @@
+ABC Technologie - Stagiaire en developpement Java
+
+Poste : Stagiaire en developpement Java
+Duree : Stage de fin d'etudes ou stage d'application (duree a convenir)
+
+Missions principales :
+- Participer au developpement et a l'amelioration d'applications web.
+- Developper des fonctionnalites avec Java.
+- Manipuler une base de donnees SQL.
+- Decouvrir ou utiliser le framework Spring Boot.
+- Utiliser Git pour gerer et partager le code.
+- Participer aux tests et a la correction des anomalies.
+
+Profil recherche :
+- Etudiant en informatique ou en ingenierie informatique.
+- Connaissances en Java, SQL, Spring Boot et Git.
+- Une premiere experience en developpement informatique est souhaitee.
+- Des projets universitaires ou personnels en developpement sont apprecies.
+
+Grille d'evaluation (100 points) :
+Competences 60 (Java 20, SQL 15, Spring Boot 15, Git 10) | Experiences 25 | Projets 10 | Formation 5

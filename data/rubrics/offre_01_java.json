@@ -1,0 +1,96 @@
+{
+  "grid_name": "Entreprise ABC - Java",
+  "version": 1,
+  "competences": [
+    {
+      "name": "Java",
+      "points": 20,
+      "aliases": ["Java"]
+    },
+    {
+      "name": "SQL",
+      "points": 15,
+      "aliases": ["SQL", "MySQL", "PostgreSQL"]
+    },
+    {
+      "name": "Spring Boot",
+      "points": 15,
+      "aliases": ["Spring Boot"]
+    },
+    {
+      "name": "Git",
+      "points": 10,
+      "aliases": ["Git", "GitHub"]
+    }
+  ],
+  "experiences": [
+    {
+      "name": "Stage effectué en entreprise",
+      "points": 10,
+      "match": "any",
+      "keywords": ["stage"]
+    },
+    {
+      "name": "Expérience liée au développement informatique",
+      "points": 5,
+      "match": "any",
+      "keywords": ["developpement"]
+    },
+    {
+      "name": "Expérience avec les technologies demandées",
+      "points": 5,
+      "match": "all",
+      "keywords": ["java", "spring boot"]
+    },
+    {
+      "name": "Durée et pertinence (seuil à définir)",
+      "points": 5,
+      "match": "any",
+      "keywords": []
+    }
+  ],
+  "projets": [
+    {
+      "name": "Projet lié au développement informatique",
+      "points": 4,
+      "match": "any",
+      "keywords": [
+        "application de gestion des commandes",
+        "site web de gestion des etudiants",
+        "projet informatique"
+      ]
+    },
+    {
+      "name": "Utilisation de Java dans un projet",
+      "points": 3,
+      "match": "any",
+      "keywords": ["developpement avec java"]
+    },
+    {
+      "name": "Utilisation de SQL dans un projet",
+      "points": 2,
+      "match": "any",
+      "keywords": ["base de donnees sql"]
+    },
+    {
+      "name": "Utilisation de Spring Boot dans un projet",
+      "points": 1,
+      "match": "any",
+      "keywords": ["spring boot"]
+    }
+  ],
+  "formation": [
+    {
+      "name": "Formation dans le domaine informatique",
+      "points": 3,
+      "match": "any",
+      "keywords": ["informatique"]
+    },
+    {
+      "name": "Niveau d'études correspondant au stage",
+      "points": 2,
+      "match": "any",
+      "keywords": ["ingenierie informatique"]
+    }
+  ]
+}

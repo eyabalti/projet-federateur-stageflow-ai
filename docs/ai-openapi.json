@@ -1,0 +1,871 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StageFlow AI",
+    "description": "Micro-service d'analyse des CV et des offres de stage",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/analyze": {
+      "post": {
+        "tags": [
+          "Analyse IA"
+        ],
+        "summary": "Analyser un CV et une offre",
+        "description": "Compare le CV a l'offre, calcule les scores et persiste le resultat.",
+        "operationId": "analyze_api_v1_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Lister les CV",
+        "description": "Retourne la liste des documents CV persistes.",
+        "operationId": "list_documents_api_v1_documents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Documents Api V1 Documents Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Ajouter un CV",
+        "description": "Ajoute les metadonnees et le texte extrait d'un CV.",
+        "operationId": "create_document_api_v1_documents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysis_id}": {
+      "get": {
+        "tags": [
+          "Historique"
+        ],
+        "summary": "Consulter une analyse",
+        "description": "Retourne une analyse IA par son identifiant.",
+        "operationId": "get_analysis_api_v1_analyses__analysis_id__get",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict": {
+      "post": {
+        "summary": "Analyser un CV et une offre",
+        "description": "Execute l'analyse IA sur des fichiers locaux valides et retourne le resultat structure.",
+        "operationId": "predict_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIAnalysisResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "Home",
+        "operationId": "home__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tests": {
+      "get": {
+        "summary": "List Tests",
+        "description": "Liste les cas de test disponibles dans Swagger.",
+        "operationId": "list_tests_tests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tests/{test_id}/run": {
+      "post": {
+        "summary": "Run Test",
+        "description": "Execute un test et enregistre automatiquement le resultat dans results/.",
+        "operationId": "run_test_tests__test_id__run_post",
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Test Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AIAnalysisResult": {
+        "properties": {
+          "candidate_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Candidate Name"
+          },
+          "offer_title": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Offer Title"
+          },
+          "rubric_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rubric Name"
+          },
+          "rubric_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rubric Version"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version"
+          },
+          "score_competences": {
+            "type": "number",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Score Competences"
+          },
+          "score_experiences": {
+            "type": "number",
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "Score Experiences"
+          },
+          "score_projets": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Score Projets"
+          },
+          "score_formation": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Score Formation"
+          },
+          "score_total": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score Total"
+          },
+          "competences_presentes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Competences Presentes"
+          },
+          "competences_manquantes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Competences Manquantes"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionResult"
+            },
+            "type": "array",
+            "title": "Details"
+          },
+          "similarity_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity Score"
+          },
+          "latency_ms": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Latency Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_name",
+          "offer_title",
+          "rubric_name",
+          "rubric_version",
+          "model_version",
+          "score_competences",
+          "score_experiences",
+          "score_projets",
+          "score_formation",
+          "score_total",
+          "similarity_score",
+          "latency_ms"
+        ],
+        "title": "AIAnalysisResult"
+      },
+      "AnalysisHistoryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "score_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Total"
+          },
+          "score_skills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Skills"
+          },
+          "score_experience": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Experience"
+          },
+          "score_projects": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Projects"
+          },
+          "score_education": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Education"
+          },
+          "structured_output": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Structured Output"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "application_id",
+          "model_version",
+          "status",
+          "score_total",
+          "score_skills",
+          "score_experience",
+          "score_projects",
+          "score_education",
+          "structured_output",
+          "latency_ms",
+          "created_at"
+        ],
+        "title": "AnalysisHistoryResponse"
+      },
+      "AnalysisRequest": {
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "candidate_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Candidate Name"
+          },
+          "offer_title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Offer Title"
+          },
+          "cv_text": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Cv Text"
+          },
+          "offer_text": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Offer Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "application_id",
+          "candidate_name",
+          "offer_title",
+          "cv_text",
+          "offer_text"
+        ],
+        "title": "AnalysisRequest"
+      },
+      "AnalysisResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "score_total": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score Total"
+          },
+          "score_competences": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Score Competences"
+          },
+          "score_experiences": {
+            "type": "integer",
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "Score Experiences"
+          },
+          "score_projects": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Score Projects"
+          },
+          "score_formation": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Score Formation"
+          },
+          "competences_communes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Competences Communes"
+          },
+          "competences_manquantes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Competences Manquantes"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Latency Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "application_id",
+          "score_total",
+          "score_competences",
+          "score_experiences",
+          "score_projects",
+          "score_formation",
+          "competences_communes",
+          "competences_manquantes",
+          "message",
+          "latency_ms"
+        ],
+        "title": "AnalysisResponse"
+      },
+      "CriterionResult": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "competences",
+              "experiences",
+              "projets",
+              "formation"
+            ],
+            "title": "Category"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "max_points": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Max Points"
+          },
+          "awarded_points": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Awarded Points"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Explanation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "name",
+          "max_points",
+          "awarded_points",
+          "explanation"
+        ],
+        "title": "CriterionResult"
+      },
+      "DocumentRequest": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "file_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 5,
+            "title": "File Name"
+          },
+          "file_path": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "File Path"
+          },
+          "file_size_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "File Size Bytes"
+          },
+          "extracted_text": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Extracted Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "file_name",
+          "file_path",
+          "file_size_bytes",
+          "extracted_text"
+        ],
+        "title": "DocumentRequest"
+      },
+      "DocumentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "file_path": {
+            "type": "string",
+            "title": "File Path"
+          },
+          "file_size_bytes": {
+            "type": "integer",
+            "title": "File Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "student_id",
+          "file_name",
+          "file_path",
+          "file_size_bytes"
+        ],
+        "title": "DocumentResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PredictRequest": {
+        "properties": {
+          "candidate_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Candidate Name"
+          },
+          "offer_title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Offer Title"
+          },
+          "cv_path": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Cv Path"
+          },
+          "offer_path": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Offer Path"
+          },
+          "rubric_path": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Rubric Path"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_name",
+          "offer_title",
+          "cv_path",
+          "offer_path",
+          "rubric_path"
+        ],
+        "title": "PredictRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
