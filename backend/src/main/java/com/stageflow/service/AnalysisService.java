@@ -45,7 +45,9 @@ public class AnalysisService {
         Path offerPath = null;
         long startedAt = System.nanoTime();
         try {
-            offerPath = Files.createTempFile(projectRoot.resolve("data"), "offer-analysis-", ".txt");
+            Path offerDirectory = temporaryDataDirectory(projectRoot);
+            Files.createDirectories(offerDirectory);
+            offerPath = Files.createTempFile(offerDirectory, "offer-analysis-", ".txt");
             Files.writeString(offerPath, String.join("\n",
                 context.offerTitle(),
                 context.domain() == null ? "" : context.domain(),
@@ -134,11 +136,13 @@ public class AnalysisService {
                 || content[2] != 'D' || content[3] != 'F' || content[4] != '-') {
                 throw new IllegalArgumentException("Le fichier sélectionné n’est pas un PDF valide.");
             }
-            Path temporaryDirectory = projectRoot.resolve("data/uploads/cv").normalize();
+            Path temporaryDirectory = temporaryCvDirectory(projectRoot);
             Files.createDirectories(temporaryDirectory);
             cvPath = Files.createTempFile(temporaryDirectory, "laboratory-", ".pdf");
             Files.write(cvPath, content);
-            offerPath = Files.createTempFile(projectRoot.resolve("data"), "offer-analysis-", ".txt");
+            Path offerDirectory = temporaryDataDirectory(projectRoot);
+            Files.createDirectories(offerDirectory);
+            offerPath = Files.createTempFile(offerDirectory, "offer-analysis-", ".txt");
             Files.writeString(offerPath, String.join("\n",
                 offer.getTitle(),
                 offer.getDomain() == null ? "" : offer.getDomain(),
@@ -207,6 +211,20 @@ public class AnalysisService {
         }
     }
 
+    private Path temporaryDataDirectory(Path projectRoot) {
+        Path dockerData = Path.of("/data/uploads");
+        return Files.isDirectory(dockerData)
+            ? dockerData
+            : projectRoot.resolve("data").normalize();
+    }
+
+    private Path temporaryCvDirectory(Path projectRoot) {
+        Path dockerStorage = Path.of("/data/uploads/cv");
+        return Files.isDirectory(dockerStorage.getParent())
+            ? dockerStorage
+            : projectRoot.resolve("data/uploads/cv").normalize();
+    }
+
     private Path resolveProjectRoot() {
         Path workingDirectory = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
         if (workingDirectory.resolve("data").toFile().isDirectory()) {
@@ -217,13 +235,17 @@ public class AnalysisService {
 
     private String rubricPathFor(String title, String domain) {
         String context = (title + " " + (domain == null ? "" : domain)).toLowerCase();
+        Path dockerRubricDirectory = Path.of("/data/rubrics");
+        Path rubricDirectory = Files.isDirectory(dockerRubricDirectory)
+            ? dockerRubricDirectory
+            : resolveProjectRoot().resolve("data/rubrics").normalize();
         if (context.contains("react") || context.contains("front") || context.contains("javascript")) {
-            return resolveProjectRoot().resolve("data/rubrics/offre_02_react.json").toString();
+            return rubricDirectory.resolve("offre_02_react.json").toString();
         }
         if (context.contains("data") || context.contains("python") || context.contains("science")) {
-            return resolveProjectRoot().resolve("data/rubrics/offre_03_data.json").toString();
+            return rubricDirectory.resolve("offre_03_data.json").toString();
         }
-        return resolveProjectRoot().resolve("data/rubrics/offre_01_java.json").toString();
+        return rubricDirectory.resolve("offre_01_java.json").toString();
     }
 
     private int elapsedMs(long startedAt) {

@@ -64,6 +64,8 @@ services:
   # 3. BACKEND — Spring Boot API
   # ============================================================================
   backend:
+    build:
+      context: ./backend
     image: ghcr.io/eyabalti/stageflow-backend:latest
     container_name: stageflow_backend
     restart: unless-stopped
@@ -93,6 +95,7 @@ services:
     # Volume partagé pour les CV
     volumes:
       - stageflow_uploads:/data/uploads
+      - ./data:/data:ro
 
     depends_on:
       database:
@@ -127,6 +130,9 @@ services:
   # 5. AI SERVICE — Python API
   # ============================================================================
   ai-service:
+    build:
+      context: .
+      dockerfile: ai-service/Dockerfile
     image: ghcr.io/eyabalti/stageflow-ai:latest
     container_name: stageflow_ai
     restart: unless-stopped
@@ -134,9 +140,15 @@ services:
     ports:
       - "8000:8000"
 
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-240}
+
     # Même volume que le Backend
     volumes:
       - stageflow_uploads:/data/uploads
+      - ./data:/data:ro
 
     depends_on:
       database:

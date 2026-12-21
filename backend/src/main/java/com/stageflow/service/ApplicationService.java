@@ -90,7 +90,7 @@ public class ApplicationService {
 
                 cvDocument = new CvDocument();
                 cvDocument.setStudentId(studentId);
-                cvDocument.setFilePath(projectRoot().relativize(storedFile).toString().replace('\\', '/'));
+                cvDocument.setFilePath(filePathForStoredFile(storedFile));
                 cvDocument.setFileName(originalName);
                 cvDocument.setFileSizeBytes(content.length);
                 cvDocument.setMimeType(PDF_MIME_TYPE);
@@ -286,7 +286,18 @@ public class ApplicationService {
     }
 
     private Path storageDirectory() {
+        Path dockerStorage = Path.of("/data/uploads/cv");
+        if (Files.isDirectory(dockerStorage.getParent())) {
+            return dockerStorage;
+        }
         return projectRoot().resolve("data/uploads/cv").normalize();
+    }
+
+    private String filePathForStoredFile(Path storedFile) {
+        if (storedFile.startsWith("/data/uploads")) {
+            return storedFile.toAbsolutePath().normalize().toString().replace('\\', '/');
+        }
+        return projectRoot().relativize(storedFile).toString().replace('\\', '/');
     }
 
     private Path projectRoot() {
