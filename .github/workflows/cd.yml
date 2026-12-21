@@ -63,7 +63,7 @@ jobs:
           context: ./frontend
           push: true
           build-args: |
-            VITE_API_URL=/api
+            VITE_API_URL=/
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/stageflow-frontend:${{ github.event.workflow_run.head_sha }}
             ghcr.io/${{ env.OWNER_LC }}/stageflow-frontend:latest

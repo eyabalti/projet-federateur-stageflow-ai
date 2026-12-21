@@ -1,59 +1,133 @@
+
 # ==============================================================================
-# StageFlow AI — docker-compose.yml (Séance 2 : base de données)
-# ==============================================================================
-# Usage :
-#   cp .env.example .env              (puis modifier POSTGRES_PASSWORD)
-#   docker compose up -d              Démarrer
-#   docker compose ps                 Vérifier le statut (healthy attendu)
-#   docker compose logs -f database   Logs
-#   docker compose down               Arrêter (les données restent dans le volume)
-#   docker compose down -v            Arrêter ET purger les données (rejoue schema.sql + seed.sql)
+# StageFlow AI — docker-compose.yml
+# Déploiement complet : Frontend + Backend + AI + PostgreSQL + Adminer
 # ==============================================================================
 
 services:
+
+  # ============================================================================
+  # 1. DATABASE — PostgreSQL 16 + pgvector
+  # ============================================================================
   database:
-    image: pgvector/pgvector:pg16            # PostgreSQL 16 + extension pgvector
+    image: pgvector/pgvector:pg16
     container_name: stageflow_postgres
     restart: unless-stopped
+
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-stageflow}
-      # Aucun mot de passe en clair ici : obligatoire dans .env
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans le fichier .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
       POSTGRES_DB: ${POSTGRES_DB:-stageflow_db}
+
     ports:
       - "${POSTGRES_PORT:-55432}:5432"
+
     volumes:
-      - postgres_data:/var/lib/postgresql/data                                   # volume nommé = persistance
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro       # création des tables (1er démarrage)
-      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro           # données de test (1er démarrage)
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stageflow} -d ${POSTGRES_DB:-stageflow_db}"]
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-stageflow} -d ${POSTGRES_DB:-stageflow_db}
       interval: 5s
       timeout: 5s
       retries: 5
       start_period: 10s
+
     networks:
       - stageflow_network
 
-  # Interface web d'administration de la BDD (optionnelle) : http://localhost:8081
+  # ============================================================================
+  # 2. ADMINER — Interface d'administration de PostgreSQL
+  # ============================================================================
   adminer:
     image: adminer:latest
     container_name: stageflow_adminer
     restart: unless-stopped
+
     ports:
-      - "${ADMINER_PORT:-8081}:8080"           # 8081 car Spring Boot utilisera 8080
+      - "${ADMINER_PORT:-8081}:8080"
+
     environment:
       ADMINER_DEFAULT_SERVER: database
+
     depends_on:
       database:
         condition: service_healthy
+
     networks:
       - stageflow_network
 
+  # ============================================================================
+  # 3. BACKEND — Spring Boot API
+  # ============================================================================
+  backend:
+    image: ghcr.io/eyabalti/stageflow-backend:latest
+    container_name: stageflow_backend
+    restart: unless-stopped
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-stageflow_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-stageflow}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+
+    ports:
+      - "8082:8080"
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    networks:
+      - stageflow_network
+
+  # ============================================================================
+  # 4. FRONTEND — React Application
+  # ============================================================================
+  frontend:
+    image: ghcr.io/eyabalti/stageflow-frontend:latest
+    container_name: stageflow_frontend
+    restart: unless-stopped
+
+    ports:
+      - "5173:80"
+
+    depends_on:
+      - backend
+
+    networks:
+      - stageflow_network
+
+  # ============================================================================
+  # 5. AI SERVICE — Python API
+  # ============================================================================
+  ai-service:
+    image: ghcr.io/eyabalti/stageflow-ai:latest
+    container_name: stageflow_ai
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    networks:
+      - stageflow_network
+
+# ==============================================================================
+# VOLUMES — Persistance des données PostgreSQL
+# ==============================================================================
 volumes:
   postgres_data:
     name: stageflow_postgres_data
 
+# ==============================================================================
+# NETWORK — Réseau de communication Docker
+# ==============================================================================
 networks:
   stageflow_network:
     name: stageflow_network

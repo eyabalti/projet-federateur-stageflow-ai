@@ -1,4 +1,4 @@
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8082').replace(/\/+$/, '')
+export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8082').replace(/\/+$/, '')
 
 export async function apiRequest(path, options = {}) {
   const isFormData = options.body instanceof FormData
