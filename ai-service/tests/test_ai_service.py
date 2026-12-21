@@ -1,10 +1,8 @@
 import json
 from pathlib import Path
 
-import pytest
-from pydantic import ValidationError
-
 import ai_service
+import pytest
 from ai_service import (
     AIService,
     AnalysisError,
@@ -12,6 +10,7 @@ from ai_service import (
     SemanticCriterionDecision,
     SemanticEngineError,
 )
+from pydantic import ValidationError
 from schemas.models import AnalysisInput
 
 
@@ -84,10 +83,9 @@ def test_extract_text_reads_pdf_and_rejects_encrypted_pdf(tmp_path, monkeypatch)
 
     class Reader:
         is_encrypted = False
-        pages = [Page()]
 
         def __init__(self, path):
-            pass
+            self.pages = [Page()]
 
     monkeypatch.setattr(ai_service, "PdfReader", Reader)
     assert ai_service.extract_text(pdf_path) == "Python"
