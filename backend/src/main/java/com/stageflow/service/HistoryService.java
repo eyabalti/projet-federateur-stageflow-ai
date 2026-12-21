@@ -14,17 +14,36 @@ public class HistoryService {
 
     private final AiAnalysisRepository aiAnalysisRepository;
 
-    public HistoryService(AiAnalysisRepository aiAnalysisRepository) {
-        this.aiAnalysisRepository = aiAnalysisRepository;
+    /**
+     * Creates a history service.
+     *
+     * @param repository analysis repository
+     */
+    public HistoryService(final AiAnalysisRepository repository) {
+        this.aiAnalysisRepository = repository;
     }
 
-    public List<AnalysisHistoryResponse> getAll(UUID companyId) {
+    /**
+     * Lists analyses visible to a company.
+     *
+     * @param companyId company identifier
+     * @return analysis history
+     */
+    public List<AnalysisHistoryResponse> getAll(final UUID companyId) {
         return aiAnalysisRepository.findAllVisibleToCompany(companyId).stream()
             .map(this::toResponse)
             .toList();
     }
 
-    public AnalysisHistoryResponse getById(UUID id, UUID companyId) {
+    /**
+     * Gets one visible analysis.
+     *
+     * @param id analysis identifier
+     * @param companyId company identifier
+     * @return analysis history
+     */
+    public AnalysisHistoryResponse getById(final UUID id,
+            final UUID companyId) {
         AiAnalysis analysis = aiAnalysisRepository.findVisibleById(id, companyId)
             .orElseThrow(() -> new ResourceNotFoundException("Analyse introuvable : " + id));
         return toResponse(analysis);

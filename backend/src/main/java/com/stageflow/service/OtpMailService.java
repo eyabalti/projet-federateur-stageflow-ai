@@ -9,16 +9,31 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class OtpMailService {
+    /** Java mail sender used to deliver OTP messages. */
     private final JavaMailSender mailSender;
+    /** Sender address configured for OTP messages. */
     private final String from;
 
-    public OtpMailService(JavaMailSender mailSender, @Value("${app.mail.from}") String from) {
-        this.mailSender = mailSender;
-        this.from = from;
+    /**
+     * Creates an OTP mail service.
+     *
+     * @param sender Java mail sender
+     * @param configuredFrom configured sender address
+     */
+    public OtpMailService(final JavaMailSender sender,
+            @Value("${app.mail.from}") final String configuredFrom) {
+        this.mailSender = sender;
+        this.from = configuredFrom;
     }
 
+    /**
+     * Sends an OTP code to a recipient.
+     *
+     * @param recipient recipient email address
+     * @param code OTP code
+     */
     @Async
-    public void sendOtp(String recipient, String code) {
+    public void sendOtp(final String recipient, final String code) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(recipient);

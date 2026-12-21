@@ -17,6 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OfferService {
+    private static final int SCORING_TOTAL = 100;
+    private static final int SCORING_COMPETENCES = 60;
+    private static final int SCORING_EXPERIENCES = 25;
+    private static final int SCORING_PROJECTS = 10;
+    private static final int SCORING_FORMATION = 5;
 
     private final OfferRepository offerRepository;
     private final UserRepository userRepository;
@@ -24,10 +29,10 @@ public class OfferService {
     private final AuditLogService auditLogService;
 
     public OfferService(
-        OfferRepository offerRepository,
-        UserRepository userRepository,
-        ObjectMapper objectMapper,
-        AuditLogService auditLogService
+        final OfferRepository offerRepository,
+        final UserRepository userRepository,
+        final ObjectMapper objectMapper,
+        final AuditLogService auditLogService
     ) {
         this.offerRepository = offerRepository;
         this.userRepository = userRepository;
@@ -35,20 +40,39 @@ public class OfferService {
         this.auditLogService = auditLogService;
     }
 
+    /** Gets all offers. @return all offer responses */
     public List<OfferResponse> getAllOffers() {
         return offerRepository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public List<OfferResponse> getOffersByCompany(UUID companyId) {
+    /**
+     * Gets offers published by a company.
+     *
+     * @param companyId company identifier
+     * @return company offers
+     */
+    public List<OfferResponse> getOffersByCompany(final UUID companyId) {
         return offerRepository.findByCompanyId(companyId).stream().map(this::toResponse).toList();
     }
 
-    public OfferResponse getOfferById(UUID id) {
+    /**
+     * Gets an offer by identifier.
+     *
+     * @param id offer identifier
+     * @return offer response
+     */
+    public OfferResponse getOfferById(final UUID id) {
         return toResponse(findOffer(id));
     }
 
     @Transactional
-    public OfferResponse createOffer(OfferRequest request) {
+    /**
+     * Creates an offer.
+     *
+     * @param request offer details
+     * @return created offer
+     */
+    public OfferResponse createOffer(final OfferRequest request) {
         if (request.companyId() == null) {
             throw new IllegalArgumentException("L’identifiant de l’entreprise est obligatoire.");
         }
@@ -62,10 +86,12 @@ public class OfferService {
         offer.setCompanyId(request.companyId());
         offer.setStatus("PENDING_APPROVAL");
         ObjectNode grid = objectMapper.createObjectNode();
-        grid.put("total", 100);
+        grid.put("total", SCORING_TOTAL);
         grid.set("criteres", objectMapper.createObjectNode()
-            .put("competences", 60).put("experiences", 25)
-            .put("projets", 10).put("formation", 5));
+            .put("competences", SCORING_COMPETENCES)
+            .put("experiences", SCORING_EXPERIENCES)
+            .put("projets", SCORING_PROJECTS)
+            .put("formation", SCORING_FORMATION));
         offer.setScoringGrid(grid);
         Offer saved = offerRepository.save(offer);
         auditLogService.record(request.companyId(), "CREATE_OFFER", "offer", saved.getId(),
@@ -74,7 +100,15 @@ public class OfferService {
     }
 
     @Transactional
-    public OfferResponse updateOffer(UUID id, OfferRequest request) {
+    /**
+     * Updates an offer.
+     *
+     * @param id offer identifier
+     * @param request updated offer details
+     * @return updated offer
+     */
+    public OfferResponse updateOffer(final UUID id,
+            final OfferRequest request) {
         Offer offer = findOffer(id);
         applyRequest(offer, request);
         Offer saved = offerRepository.save(offer);
@@ -84,7 +118,12 @@ public class OfferService {
     }
 
     @Transactional
-    public void deleteOffer(UUID id) {
+    /**
+     * Deletes an offer.
+     *
+     * @param id offer identifier
+     */
+    public void deleteOffer(final UUID id) {
         Offer offer = findOffer(id);
         auditLogService.record(offer.getCompanyId(), "DELETE_OFFER", "offer", offer.getId(),
             Map.of("title", offer.getTitle()));
@@ -92,7 +131,16 @@ public class OfferService {
     }
 
     @Transactional
-    public OfferResponse setStatus(UUID id, String status, UUID actorId) {
+    /**
+     * Updates an offer status.
+     *
+     * @param id offer identifier
+     * @param status new status
+     * @param actorId actor identifier
+     * @return updated offer
+     */
+    public OfferResponse setStatus(final UUID id, final String status,
+            final UUID actorId) {
         Offer offer = findOffer(id);
         var actor = userRepository.findById(actorId)
             .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable."));

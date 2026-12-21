@@ -19,6 +19,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
+    private static final int MIN_PASSWORD_LENGTH = 8;
+    private static final int OTP_VALIDITY_SECONDS = 300;
+    private static final int OTP_CODE_BOUND = 1_000_000;
+
     private record OtpChallenge(String email, String code, String role, Instant expiresAt) {}
 
     private final UserRepository userRepository;
@@ -29,9 +33,9 @@ public class AuthService {
     private final Map<String, OtpChallenge> challenges = new ConcurrentHashMap<>();
 
     public AuthService(
-        UserRepository userRepository,
-        OtpMailService otpMailService,
-        AuditLogService auditLogService
+        final UserRepository userRepository,
+        final OtpMailService otpMailService,
+        final AuditLogService auditLogService
     ) {
         this.userRepository = userRepository;
         this.otpMailService = otpMailService;
@@ -39,7 +43,13 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthDtos.UserResponse register(AuthDtos.RegisterRequest request) {
+    /**
+     * Registers a new user account.
+     *
+     * @param request registration details
+     * @return the created user
+     */
+    public AuthDtos.UserResponse register(final AuthDtos.RegisterRequest request) {
         String email = normalizedEmail(request.email);
         if (userRepository.findByEmail(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cet e-mail est déjà utilisé.");
@@ -51,8 +61,11 @@ public class AuthService {
         if (role.equals("COMPANY") && (request.companyName == null || request.companyName.isBlank())) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Le nom de l’entreprise est obligatoire.");
         }
-        if (request.password == null || request.password.length() < 8) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le mot de passe doit contenir au moins 8 caractères.");
+        if (request.password == null
+                || request.password.length() < MIN_PASSWORD_LENGTH) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le mot de passe doit contenir au moins 8 caractères.");
         }
 
         User user = new User();
@@ -75,7 +88,13 @@ public class AuthService {
         return toResponse(user);
     }
 
-    public AuthDtos.LoginResponse login(AuthDtos.LoginRequest request) {
+    /**
+     * Authenticates a user and creates an OTP challenge when required.
+     *
+     * @param request login details
+     * @return login result
+     */
+    public AuthDtos.LoginResponse login(final AuthDtos.LoginRequest request) {
         String email = normalizedEmail(request.email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Adresse e-mail incorrecte."));
@@ -106,9 +125,13 @@ public class AuthService {
         response.role = user.getRole();
 
         if (user.getRole().equals("STUDENT") || user.getRole().equals("ADMIN") || user.getRole().equals("COMPANY")) {
-            String code = String.format("%06d", random.nextInt(1_000_000));
+            String code = String.format("%06d", random.nextInt(OTP_CODE_BOUND));
             String challengeId = java.util.UUID.randomUUID().toString();
-            challenges.put(challengeId, new OtpChallenge(user.getEmail(), code, user.getRole(), Instant.now().plusSeconds(300)));
+            challenges.put(challengeId, new OtpChallenge(
+                    user.getEmail(),
+                    code,
+                    user.getRole(),
+                    Instant.now().plusSeconds(OTP_VALIDITY_SECONDS)));
             response.otpRequired = true;
             response.challengeId = challengeId;
             response.token = null;
@@ -120,7 +143,14 @@ public class AuthService {
         return response;
     }
 
-    public AuthDtos.LoginResponse verifyOtp(AuthDtos.OtpVerifyRequest request) {
+    /**
+     * Verifies an OTP challenge and completes authentication.
+     *
+     * @param request OTP verification details
+     * @return authenticated login result
+     */
+    public AuthDtos.LoginResponse verifyOtp(
+            final AuthDtos.OtpVerifyRequest request) {
         OtpChallenge challenge = challenges.get(request.challengeId);
         if (challenge == null || challenge.expiresAt().isBefore(Instant.now())) {
             challenges.remove(request.challengeId);
@@ -153,9 +183,17 @@ public class AuthService {
     }
 
     @Transactional
-    public void resetPassword(AuthDtos.PasswordResetRequest request) {
-        if (request.newPassword == null || request.newPassword.length() < 8) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nouveau mot de passe doit contenir au moins 8 caracteres.");
+    /**
+     * Resets a user's password.
+     *
+     * @param request password reset details
+     */
+    public void resetPassword(final AuthDtos.PasswordResetRequest request) {
+        if (request.newPassword == null
+                || request.newPassword.length() < MIN_PASSWORD_LENGTH) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le nouveau mot de passe doit contenir au moins 8 caracteres.");
         }
 
         User user = userRepository.findByEmail(normalizedEmail(request.email))
@@ -165,6 +203,11 @@ public class AuthService {
         auditLogService.record(user.getId(), "RESET_PASSWORD", "user", user.getId(), Map.of());
     }
 
+    /**
+     * Lists every non-administrator user.
+     *
+     * @return user responses
+     */
     public List<AuthDtos.UserResponse> listUsers() {
         return userRepository.findAll().stream()
                 .filter(user -> !"ADMIN".equals(user.getRole()))
@@ -172,7 +215,15 @@ public class AuthService {
                 .toList();
     }
 
-    public AuthDtos.UserResponse setApproval(UUID id, boolean approved) {
+    /**
+     * Updates a user's approval status.
+     *
+     * @param id user identifier
+     * @param approved approval status
+     * @return updated user
+     */
+    public AuthDtos.UserResponse setApproval(final UUID id,
+            final boolean approved) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
         user.setApproved(approved);
@@ -182,12 +233,26 @@ public class AuthService {
         return toResponse(userRepository.save(user));
     }
 
-    public AuthDtos.UserResponse getCompanyProfile(UUID id) {
+    /**
+     * Gets a company profile.
+     *
+     * @param id company identifier
+     * @return company profile
+     */
+    public AuthDtos.UserResponse getCompanyProfile(final UUID id) {
         return toResponse(findCompany(id));
     }
 
     @Transactional
-    public AuthDtos.UserResponse updateCompanyProfile(UUID id, AuthDtos.CompanyProfileRequest request) {
+    /**
+     * Updates a company profile.
+     *
+     * @param id company identifier
+     * @param request profile updates
+     * @return updated company profile
+     */
+    public AuthDtos.UserResponse updateCompanyProfile(final UUID id,
+            final AuthDtos.CompanyProfileRequest request) {
         User user = findCompany(id);
         String email = normalizedEmail(request.email);
         userRepository.findByEmail(email)
@@ -207,12 +272,26 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public AuthDtos.UserResponse getStudentProfile(UUID id) {
+    /**
+     * Gets a student profile.
+     *
+     * @param id student identifier
+     * @return student profile
+     */
+    public AuthDtos.UserResponse getStudentProfile(final UUID id) {
         return toResponse(findStudent(id));
     }
 
     @Transactional
-    public AuthDtos.UserResponse updateStudentProfile(UUID id, AuthDtos.StudentProfileRequest request) {
+    /**
+     * Updates a student profile.
+     *
+     * @param id student identifier
+     * @param request profile updates
+     * @return updated student profile
+     */
+    public AuthDtos.UserResponse updateStudentProfile(final UUID id,
+            final AuthDtos.StudentProfileRequest request) {
         User user = findStudent(id);
         String email = normalizedEmail(request.email);
         userRepository.findByEmail(email)
@@ -232,7 +311,15 @@ public class AuthService {
         return toResponse(saved);
     }
 
-    public AuthDtos.UserResponse setActive(UUID id, boolean active) {
+    /**
+     * Updates a user's active status.
+     *
+     * @param id user identifier
+     * @param active active status
+     * @return updated user
+     */
+    public AuthDtos.UserResponse setActive(final UUID id,
+            final boolean active) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
         user.setActive(active);

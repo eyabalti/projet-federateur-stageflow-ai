@@ -6,9 +6,17 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication
 @EnableAsync
-public class StageflowApplication {
+public final class StageflowApplication {
 
-    public static void main(String[] args) {
+    private StageflowApplication() {
+    }
+
+    /**
+     * Starts the StageFlow backend.
+     *
+     * @param args application arguments
+     */
+    public static void main(final String[] args) {
         SpringApplication.run(StageflowApplication.class, args);
     }
 }
