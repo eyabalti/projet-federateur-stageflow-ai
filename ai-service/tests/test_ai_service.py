@@ -202,14 +202,18 @@ def test_evaluate_skills_and_categories_support_any_all_and_invalid_modes():
         )
 
 
-def test_semantic_request_validates_local_configuration(monkeypatch):
+def test_semantic_request_validates_ollama_configuration(monkeypatch):
     rubric = _rubric()
-    monkeypatch.setenv("OLLAMA_BASE_URL", "https://example.com")
-    with pytest.raises(SemanticEngineError, match="Ollama local"):
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://example.com")
+    with pytest.raises(SemanticEngineError, match="HTTP en local ou HTTPS"):
         ai_service.request_ollama_semantic_analysis("cv", "offer", rubric)
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:0")
-    with pytest.raises(SemanticEngineError, match="URL locale valide"):
+    with pytest.raises(SemanticEngineError, match="URL valide"):
+        ai_service.request_ollama_semantic_analysis("cv", "offer", rubric)
+
+    monkeypatch.setenv("OLLAMA_BASE_URL", "https://user:password@example.com")
+    with pytest.raises(SemanticEngineError, match="URL valide"):
         ai_service.request_ollama_semantic_analysis("cv", "offer", rubric)
 
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
@@ -224,9 +228,10 @@ def test_semantic_request_validates_local_configuration(monkeypatch):
 
 
 def test_semantic_request_builds_payload_and_parses_response(monkeypatch):
-    monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434/")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "https://ollama.example.com/")
     monkeypatch.setenv("OLLAMA_MODEL", "test-model")
     monkeypatch.setenv("OLLAMA_TIMEOUT_SECONDS", "2")
+    monkeypatch.setenv("OLLAMA_API_KEY", "test-secret")
     response_body = json.dumps({
         "message": {
             "content": json.dumps({
@@ -263,6 +268,8 @@ def test_semantic_request_builds_payload_and_parses_response(monkeypatch):
     )
     assert result.criteria[0].evidence == ["Python"]
     assert captured["timeout"] == 2
+    assert captured["request"].full_url == "https://ollama.example.com/api/chat"
+    assert captured["request"].get_header("Authorization") == "Bearer test-secret"
     request_payload = json.loads(captured["request"].data)
     assert request_payload["model"] == "test-model"
     assert request_payload["stream"] is False

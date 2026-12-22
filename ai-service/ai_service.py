@@ -733,14 +733,22 @@ def request_ollama_semantic_analysis(
         parsed_url = urlparse(base_url)
         port = parsed_url.port
     except ValueError as error:
-        raise SemanticEngineError("OLLAMA_BASE_URL n'est pas une URL locale valide.") from error
-    if port == 0:
-        raise SemanticEngineError("OLLAMA_BASE_URL n'est pas une URL locale valide.")
+        raise SemanticEngineError("OLLAMA_BASE_URL n'est pas une URL valide.") from error
+    if (
+        parsed_url.hostname is None
+        or port == 0
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+        or parsed_url.query
+        or parsed_url.fragment
+    ):
+        raise SemanticEngineError("OLLAMA_BASE_URL n'est pas une URL valide.")
     local_hosts = {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
-    if parsed_url.scheme != "http" or parsed_url.hostname not in local_hosts:
+    is_local_http = parsed_url.scheme == "http" and parsed_url.hostname in local_hosts
+    is_remote_https = parsed_url.scheme == "https"
+    if not is_local_http and not is_remote_https:
         raise SemanticEngineError(
-            "OLLAMA_BASE_URL doit pointer vers Ollama local "
-            "(localhost, 127.0.0.1 ou host.docker.internal)."
+            "OLLAMA_BASE_URL doit utiliser HTTP en local ou HTTPS pour un serveur distant."
         )
 
     model = os.getenv("OLLAMA_MODEL", "llama3.2:3b").strip()
@@ -834,6 +842,9 @@ def request_ollama_semantic_analysis(
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+    api_key = os.getenv("OLLAMA_API_KEY", "").strip()
+    if api_key:
+        request.add_header("Authorization", f"Bearer {api_key}")
 
     try:
         with urlopen(request, timeout=timeout) as response:
@@ -845,7 +856,7 @@ def request_ollama_semantic_analysis(
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise SemanticEngineError(
-            "Le moteur sémantique local Ollama est indisponible. "
+            "Le serveur Ollama est indisponible. "
             "Démarrez Ollama et vérifiez le modèle configuré."
         ) from error
     except (UnicodeDecodeError, json.JSONDecodeError) as error:

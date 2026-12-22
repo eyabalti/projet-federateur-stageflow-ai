@@ -13,14 +13,14 @@ Responsable : Yasmin Souiki.
 - Renvoie un résultat structuré en JSON : scores, compétences communes et manquantes, version du modèle
 - Les analyses du parcours candidature sont persistées dans PostgreSQL; le backend Spring persiste aussi les résultats des CV importés librement
 
-Le modèle par défaut est `llama3.2:3b`. Il doit être installé et le serveur Ollama doit être actif avant une analyse. Configurez `OLLAMA_MODEL`, `OLLAMA_BASE_URL` et `OLLAMA_TIMEOUT_SECONDS` dans `.env`; l'URL est limitée à une adresse locale pour que le contenu des CV ne soit pas envoyé à un service distant. Une absence d'Ollama est signalée par HTTP 503, sans repli silencieux vers le moteur lexical.
+Le modèle par défaut est `llama3.2:3b`. Il doit être installé et le serveur Ollama doit être actif avant une analyse. Configurez `OLLAMA_MODEL`, `OLLAMA_BASE_URL` et `OLLAMA_TIMEOUT_SECONDS` dans `.env`. En local, HTTP est accepté uniquement pour les hôtes locaux. En production, configurez une URL HTTPS vers un serveur Ollama que vous contrôlez; le texte des CV et des offres lui sera transmis pour l'inférence. Protégez ce serveur derrière HTTPS et configurez `OLLAMA_API_KEY` pour transmettre un jeton Bearer si votre point d'accès en exige un. Ne rendez pas une instance Ollama non authentifiée accessible publiquement. Dans Render, définissez ces variables dans les paramètres du service IA, puis définissez `AI_TIMEOUT_SECONDS` du backend à une valeur supérieure au délai d'inférence. Une absence d'Ollama est signalée par HTTP 503, sans repli silencieux vers le moteur lexical.
 
 Sur la machine de développement, le benchmark local a observé environ 59 à 125 secondes par analyse; la durée varie selon le matériel et le nombre de critères à relancer. Le délai du backend Spring doit être supérieur au délai configuré pour Ollama.
 
 ## Informations techniques
 | Élément | Valeur |
 |---|---|
-| Moteur sémantique | Ollama local (`llama3.2:3b`) |
+| Moteur sémantique | Ollama local ou distant HTTPS (`llama3.2:3b` par défaut) |
 | Langage | Python 3 |
 | Framework | FastAPI |
 | Port local | 8000 |
