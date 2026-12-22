@@ -1,5 +1,6 @@
 # Dépendances directes de l'application
 fastapi==0.165.2
+python-multipart==0.0.34
 pydantic==2.14.4
 pypdf==5.9.0
 scikit-learn==1.9.1

@@ -3,6 +3,7 @@ package com.stageflow.service;
 import java.net.URI;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.nio.file.Path;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -10,11 +11,14 @@ import com.stageflow.dto.AiPredictRequest;
 import com.stageflow.dto.AiPredictResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -35,9 +39,17 @@ public class AiClientService {
 
     public AiPredictResponse predict(AiPredictRequest request) {
         try {
+            MultipartBodyBuilder body = new MultipartBodyBuilder();
+            body.part("candidate_name", request.candidate_name());
+            body.part("offer_title", request.offer_title());
+            body.part("rubric_name", Path.of(request.rubric_path()).getFileName().toString());
+            body.part("cv", new FileSystemResource(request.cv_path()));
+            body.part("offer", new FileSystemResource(request.offer_path()));
+
             return aiRestClient.post()
-                .uri(URI.create("/predict"))
-                .body(request)
+                .uri(URI.create("/predict/files"))
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(body.build())
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (httpRequest, httpResponse) -> {
                     HttpStatusCode status = httpResponse.getStatusCode();

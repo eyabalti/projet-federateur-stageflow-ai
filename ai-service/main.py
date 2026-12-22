@@ -2,14 +2,22 @@
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parents[1]
 AI_FOLDER = Path(__file__).resolve().parent
+RUBRIC_DIRECTORY = ROOT / "data" / "rubrics"
+RUBRIC_NAMES = {
+    "offre_01_java.json",
+    "offre_02_react.json",
+    "offre_03_data.json",
+}
 sys.path.insert(0, str(AI_FOLDER))
 
 from ai_service import AIService, AnalysisError, SemanticEngineError
@@ -79,6 +87,57 @@ async def predict(payload: PredictRequest):
         raise HTTPException(status_code=503, detail=str(error))
     except AnalysisError as error:
         raise HTTPException(status_code=422, detail=str(error))
+
+
+@app.post(
+    "/predict/files",
+    response_model=AIAnalysisResult,
+    status_code=201,
+    summary="Analyser un CV transmis au service",
+    description="Reçoit les documents eux-mêmes sans dépendre d'un volume partagé.",
+)
+async def predict_files(
+    candidate_name: Annotated[str, Form(min_length=1, max_length=150)],
+    offer_title: Annotated[str, Form(min_length=5, max_length=200)],
+    rubric_name: Annotated[str, Form()],
+    cv: Annotated[UploadFile, File()],
+    offer: Annotated[UploadFile, File()],
+):
+    if not candidate_name.strip() or not offer_title.strip():
+        raise HTTPException(status_code=422, detail="Le nom et le titre sont obligatoires.")
+    if rubric_name not in RUBRIC_NAMES:
+        raise HTTPException(status_code=422, detail="Grille d’évaluation inconnue.")
+    if Path(cv.filename or "").suffix.lower() != ".pdf":
+        raise HTTPException(status_code=422, detail="Le CV doit être un fichier PDF.")
+
+    cv_content = await cv.read(10 * 1024 * 1024 + 1)
+    if len(cv_content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=422, detail="Le CV ne doit pas dépasser 10 Mo.")
+    offer_content = await offer.read()
+    rubric_path = RUBRIC_DIRECTORY / rubric_name
+    if not rubric_path.is_file():
+        raise HTTPException(status_code=422, detail="Grille d’évaluation introuvable.")
+
+    try:
+        with TemporaryDirectory(prefix="stageflow-analysis-") as temporary_directory:
+            temporary_path = Path(temporary_directory)
+            cv_path = temporary_path / "cv.pdf"
+            offer_path = temporary_path / "offer.txt"
+            cv_path.write_bytes(cv_content)
+            offer_path.write_bytes(offer_content)
+            analysis_input = AnalysisInput(
+                cv_path=cv_path,
+                offer_path=offer_path,
+                rubric_path=rubric_path,
+                candidate_name=candidate_name,
+                offer_title=offer_title,
+            )
+            return await run_in_threadpool(AIService().analyze, analysis_input)
+    except SemanticEngineError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+    except AnalysisError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
 
 TESTS = {
     "cv-yassine-ben-ali": {

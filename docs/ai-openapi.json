@@ -197,6 +197,45 @@
         }
       }
     },
+    "/predict/files": {
+      "post": {
+        "summary": "Analyser un CV transmis au service",
+        "description": "Reçoit les documents eux-mêmes sans dépendre d'un volume partagé.",
+        "operationId": "predict_files_predict_files_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_files_predict_files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIAnalysisResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Home",
@@ -403,8 +442,15 @@
             "title": "Id"
           },
           "application_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Application Id"
           },
           "model_version": {
@@ -542,7 +588,7 @@
           },
           "cv_text": {
             "type": "string",
-            "minLength": 5,
+            "minLength": 20,
             "title": "Cv Text"
           },
           "offer_text": {
@@ -644,6 +690,47 @@
           "latency_ms"
         ],
         "title": "AnalysisResponse"
+      },
+      "Body_predict_files_predict_files_post": {
+        "properties": {
+          "candidate_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Candidate Name"
+          },
+          "offer_title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Offer Title"
+          },
+          "rubric_name": {
+            "type": "string",
+            "title": "Rubric Name"
+          },
+          "cv": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Cv"
+          },
+          "offer": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Offer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_name",
+          "offer_title",
+          "rubric_name",
+          "cv",
+          "offer"
+        ],
+        "title": "Body_predict_files_predict_files_post"
       },
       "CriterionResult": {
         "properties": {
