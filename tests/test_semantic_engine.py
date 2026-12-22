@@ -265,10 +265,13 @@ def test_model_cannot_award_points_with_fabricated_evidence(monkeypatch) -> None
     assert "rejetée" in experience.explanation
 
 
-def test_semantic_engine_rejects_non_local_ollama_url(monkeypatch) -> None:
-    monkeypatch.setenv("OLLAMA_BASE_URL", "https://example.com")
+def test_semantic_engine_rejects_remote_ollama_over_http(monkeypatch) -> None:
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://example.com")
 
-    with pytest.raises(ai_service.SemanticEngineError, match="doit pointer vers Ollama local"):
+    with pytest.raises(
+        ai_service.SemanticEngineError,
+        match="HTTP en local ou HTTPS",
+    ):
         request_ollama_semantic_analysis("", "", build_rubric())
 
 
