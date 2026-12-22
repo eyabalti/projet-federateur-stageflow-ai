@@ -2708,6 +2708,8 @@ footer nav { display: flex; gap: 28px; }
 .laboratory-mode-switch { margin: -4px 0 24px; display: flex; gap: 9px; }
 .laboratory-mode-switch button { min-height: 42px; padding: 0 15px; border: 1px solid #dfe8f3; border-radius: 9px; color: #526789; background: #fff; font: inherit; cursor: pointer; }
 .laboratory-mode-switch button.active { border-color: #bcd6ff; color: #0756ff; background: #eef5ff; font-weight: 700; }
+.laboratory-demo-file { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; color: #176bf4; font-weight: 700; }
+.laboratory-demo-note { margin: 10px 0 0; color: #71829b; font-size: 13px; line-height: 1.55; }
 .laboratory-text-input { min-height: 50px; padding: 0 13px; border: 1px solid #dfe8f3; border-radius: 9px; color: #18375f; font: inherit; }
 .laboratory-upload-label { min-height: 54px; padding: 0 14px; border: 1px dashed #a9c8f4; border-radius: 10px; display: flex !important; align-items: center; justify-content: center; gap: 9px !important; color: #176bf4 !important; background: #f7faff; cursor: pointer; }
 .laboratory-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }

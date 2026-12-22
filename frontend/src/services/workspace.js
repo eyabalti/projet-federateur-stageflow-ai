@@ -67,3 +67,8 @@ export async function analyzeUploadedCv({ cv, offerId, requestedBy }) {
   body.append('requestedBy', requestedBy)
   return apiRequest('/api/v1/analyze/cv', { method: 'POST', body })
 }
+
+export const analyzeSyntheticCv = ({ cvId, offerId, requestedBy }) => {
+  const query = new URLSearchParams({ cvId, offerId, requestedBy })
+  return apiRequest(`/api/v1/analyze/demo?${query}`, { method: 'POST' })
+}

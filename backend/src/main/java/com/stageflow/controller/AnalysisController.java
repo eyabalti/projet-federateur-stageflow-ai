@@ -2,6 +2,7 @@ package com.stageflow.controller;
 
 import com.stageflow.dto.AnalyzeRequest;
 import com.stageflow.dto.AnalyzeResponse;
+import com.stageflow.dto.AiPredictResponse;
 import com.stageflow.service.AnalysisService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,5 +65,26 @@ public class AnalysisController {
         @RequestParam("requestedBy") UUID requestedBy
     ) {
         return analysisService.analyzeUploadedCv(cv, offerId, requestedBy, "CV importé");
+    }
+
+    @PostMapping("/analyze/demo")
+    @Operation(
+        summary = "Analyser un CV fictif avec une offre publiée",
+        description = "Compare un CV préchargé fictif à une offre publiée appartenant à l’entreprise."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analyse de démonstration effectuée", content = @Content(schema = @Schema(implementation = AiPredictResponse.class))),
+        @ApiResponse(responseCode = "400", description = "CV fictif inconnu ou offre non publiée"),
+        @ApiResponse(responseCode = "403", description = "L’offre n’appartient pas à cette entreprise"),
+        @ApiResponse(responseCode = "404", description = "Offre introuvable"),
+        @ApiResponse(responseCode = "502", description = "Micro-service IA indisponible"),
+        @ApiResponse(responseCode = "504", description = "Délai d’attente du micro-service IA dépassé")
+    })
+    public AiPredictResponse analyzeSyntheticCv(
+        @RequestParam("cvId") String cvId,
+        @RequestParam("offerId") UUID offerId,
+        @RequestParam("requestedBy") UUID requestedBy
+    ) {
+        return analysisService.analyzeSyntheticCv(cvId, offerId, requestedBy);
     }
 }

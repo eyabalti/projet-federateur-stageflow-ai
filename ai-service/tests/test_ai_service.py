@@ -322,30 +322,18 @@ def test_semantic_request_rejects_invalid_model_response(monkeypatch):
         ai_service.request_ollama_semantic_analysis("cv", "offer", _rubric())
 
 
-def test_gemini_demo_mode_allows_only_repository_fixtures(monkeypatch):
+def test_gemini_demo_mode_allows_only_repository_cv_fixtures(monkeypatch):
     monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "gemini")
     cv_text = ai_service.extract_text(
         ai_service.DATA_DIRECTORY / "cv_01_yassine_benali.pdf"
     )
-    offer_text = ai_service.extract_text(
-        ai_service.DATA_DIRECTORY / "offre_01_java_abc_technologie.txt"
-    )
-    rubric = ai_service.load_rubric(
-        ai_service.DATA_DIRECTORY / "rubrics" / "offre_01_java.json"
-    )
 
-    ai_service.ensure_gemini_demo_inputs(cv_text, offer_text, rubric)
+    ai_service.ensure_gemini_demo_cv(cv_text)
 
     with pytest.raises(AnalysisError, match="mode Gemini gratuit"):
         ai_service.evaluate_rubric_semantically(
-            "CV d'une candidature réelle", offer_text, rubric
+            "CV d'une candidature réelle", "Offre publiée par l'entreprise", _rubric()
         )
-    with pytest.raises(AnalysisError, match="ne sont pas transmises à Gemini"):
-        ai_service.ensure_gemini_demo_inputs(
-            cv_text, offer_text + "\nDonnée privée", rubric
-        )
-    with pytest.raises(AnalysisError, match="grilles fictifs"):
-        ai_service.ensure_gemini_demo_inputs(cv_text, offer_text, _rubric())
 
 
 def test_gemini_request_builds_payload_and_parses_response(monkeypatch):

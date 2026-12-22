@@ -3,8 +3,17 @@ import { BarChart3, BriefcaseBusiness, FileText, LayoutDashboard, LoaderCircle, 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { PATHS } from '../../routes/paths'
-import { analyzeCandidate, analyzeUploadedCv, getApplicationCvUrl, listCompanyAnalyses, listCompanyOffers, listOfferApplications } from '../../services/workspace'
+import { analyzeCandidate, analyzeSyntheticCv, analyzeUploadedCv, getApplicationCvUrl, listCompanyAnalyses, listCompanyOffers, listOfferApplications } from '../../services/workspace'
 import WorkspaceNotificationBell from '../../components/WorkspaceNotificationBell'
+
+const SYNTHETIC_CV_DEMOS = [
+  { id: 'cv-yassine-ben-ali', name: 'Yassine Ben Ali', file: 'cv_01_yassine_benali.pdf' },
+  { id: 'cv-mariem-jlassi', name: 'Mariem Jlassi', file: 'cv_02_mariem_jlassi.pdf' },
+  { id: 'cv-omar-trabelsi', name: 'Omar Trabelsi', file: 'cv_03_omar_trabelsi.pdf' },
+  { id: 'cv-ines-mansouri', name: 'Ines Mansouri', file: 'cv_04_ines_mansouri.pdf' },
+  { id: 'cv-karim-dridi', name: 'Karim Dridi', file: 'cv_05_karim_dridi.pdf' },
+  { id: 'cv-nour-ben-youssef', name: 'Nour Benyoussef', file: 'cv_06_nour_benyoussef.pdf' },
+]
 
 export default function CompanyLaboratory() {
   const { profile, logout } = useAuth()
@@ -19,6 +28,7 @@ export default function CompanyLaboratory() {
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState('')
   const [analysisMode, setAnalysisMode] = useState('application')
+  const [selectedDemoId, setSelectedDemoId] = useState(SYNTHETIC_CV_DEMOS[0].id)
   const [uploadedCv, setUploadedCv] = useState(null)
   const [uploadedCvUrl, setUploadedCvUrl] = useState('')
   const [loading, setLoading] = useState(true)
@@ -28,6 +38,7 @@ export default function CompanyLaboratory() {
   const selectedOffer = offers.find((offer) => offer.id === selectedOfferId)
   const applications = applicationsByOffer[selectedOfferId] || []
   const selectedApplication = applications.find((application) => application.id === selectedApplicationId)
+  const selectedDemo = SYNTHETIC_CV_DEMOS.find((demo) => demo.id === selectedDemoId)
   const initials = (profile?.companyName || 'Entreprise').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
   const analysisStatus = error ? 'error' : analyzing ? 'loading' : result ? 'success' : 'idle'
   const scoreBand = result?.score >= 85 ? 'high' : result?.score >= 60 ? 'medium' : 'low'
@@ -132,7 +143,7 @@ export default function CompanyLaboratory() {
         setError('Cette candidature ne contient pas encore de CV PDF.')
         return
       }
-    } else {
+    } else if (analysisMode === 'upload') {
       if (!uploadedCv) {
         setError('Choisissez un CV PDF à analyser.')
         return
@@ -143,34 +154,47 @@ export default function CompanyLaboratory() {
     try {
       const analysis = analysisMode === 'application'
         ? await analyzeCandidate(selectedApplication.id, profile.userId)
-        : await analyzeUploadedCv({
+        : analysisMode === 'demo'
+          ? await analyzeSyntheticCv({
+              cvId: selectedDemoId,
+              offerId: selectedOffer.id,
+              requestedBy: profile.userId,
+            })
+          : await analyzeUploadedCv({
             cv: uploadedCv,
             offerId: selectedOffer.id,
             requestedBy: profile.userId,
           })
+      const value = (camelCase, snakeCase) => analysis[camelCase] ?? analysis[snakeCase]
       const saved = {
-        id: analysis.id,
-        candidateName: analysis.candidateName,
-        offerTitle: analysis.offerTitle,
-        score: analysis.scoreTotal,
+        id: analysis.id || `demo-${selectedDemoId}`,
+        candidateName: value('candidateName', 'candidate_name'),
+        offerTitle: value('offerTitle', 'offer_title'),
+        score: value('scoreTotal', 'score_total'),
         createdAt: new Date().toISOString(),
-        scoreSkills: analysis.scoreSkills,
-        scoreExperience: analysis.scoreExperience,
-        scoreProjects: analysis.scoreProjects,
-        scoreEducation: analysis.scoreEducation,
-        rubricName: analysis.rubricName,
-        rubricVersion: analysis.rubricVersion,
-        details: analysis.details || [],
-        modelVersion: analysis.modelVersion,
-        latencyMs: analysis.latencyMs,
-        commonSkills: analysis.commonSkills || [],
-        missingSkills: analysis.missingSkills || [],
+        scoreSkills: value('scoreSkills', 'score_competences'),
+        scoreExperience: value('scoreExperience', 'score_experiences'),
+        scoreProjects: value('scoreProjects', 'score_projets') ?? value('scoreProjects', 'score_projects'),
+        scoreEducation: value('scoreEducation', 'score_formation'),
+        rubricName: value('rubricName', 'rubric_name'),
+        rubricVersion: value('rubricVersion', 'rubric_version'),
+        details: (analysis.details || []).map((criterion) => ({
+          ...criterion,
+          maxPoints: criterion.maxPoints ?? criterion.max_points,
+          awardedPoints: criterion.awardedPoints ?? criterion.awarded_points,
+        })),
+        modelVersion: value('modelVersion', 'model_version'),
+        latencyMs: value('latencyMs', 'latency_ms'),
+        commonSkills: value('commonSkills', 'competences_presentes') || [],
+        missingSkills: value('missingSkills', 'competences_manquantes') || [],
       }
       setResult(saved)
-      setHistoryError('')
-      listCompanyAnalyses(profile.userId)
-        .then(setHistory)
-        .catch((historyRequestError) => setHistoryError(historyRequestError.message))
+      if (analysisMode !== 'demo') {
+        setHistoryError('')
+        listCompanyAnalyses(profile.userId)
+          .then(setHistory)
+          .catch((historyRequestError) => setHistoryError(historyRequestError.message))
+      }
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -208,8 +232,12 @@ export default function CompanyLaboratory() {
             <div className="laboratory-hero">
               <span className="laboratory-contract"><Sparkles size={16} /> ANALYSE IA · SERVICE STAGEFLOW</span>
               <h2>Laboratoire d’analyse IA</h2>
-              <p>Analysez le CV d’une candidature ou importez n’importe quel CV PDF. Le résultat est indicatif : la décision finale appartient toujours au recruteur.</p>
-              <div className="laboratory-terms"><small>Mode libre</small><strong>Importez un CV PDF</strong><span>Le fichier importé n’est pas conservé.</span></div>
+              <p>Analysez une candidature, importez un CV PDF ou testez un échantillon fictif avec l’une de vos offres publiées. Le résultat est indicatif : la décision finale appartient toujours au recruteur.</p>
+              <div className="laboratory-terms">
+                <small>{analysisMode === 'demo' ? 'Mode démo' : 'Mode libre'}</small>
+                <strong>{analysisMode === 'demo' ? 'CV fictif + offre publiée' : 'Importez un CV PDF'}</strong>
+                <span>{analysisMode === 'demo' ? 'Aucun CV réel n’est transmis.' : 'Le fichier importé n’est pas conservé.'}</span>
+              </div>
             </div>
             <div className="laboratory-body">
               <div className="laboratory-steps" aria-label="Étapes de l’analyse">
@@ -226,10 +254,26 @@ export default function CompanyLaboratory() {
               <div className="laboratory-mode-switch" role="group" aria-label="Type de CV à analyser">
                 <button type="button" className={analysisMode === 'application' ? 'active' : ''} onClick={() => { setAnalysisMode('application'); setResult(null); setError('') }}>CV d’une candidature</button>
                 <button type="button" className={analysisMode === 'upload' ? 'active' : ''} onClick={() => { setAnalysisMode('upload'); setResult(null); setError('') }}>Tester un autre CV</button>
+                <button type="button" className={analysisMode === 'demo' ? 'active' : ''} onClick={() => { setAnalysisMode('demo'); setResult(null); setError('') }}>CV fictifs de démo</button>
               </div>
               <form className="laboratory-form" onSubmit={runAnalysis}>
                 <div className="laboratory-cv-column">
-                  {analysisMode === 'application' ? <label>CV du candidat</label> : (
+                  {analysisMode === 'demo' ? (
+                    <>
+                      <label htmlFor="syntheticCv">CV fictif à tester</label>
+                      <select
+                        id="syntheticCv"
+                        value={selectedDemoId}
+                        onChange={(event) => { setSelectedDemoId(event.target.value); setResult(null); setError('') }}
+                      >
+                        {SYNTHETIC_CV_DEMOS.map((demo) => (
+                          <option value={demo.id} key={demo.id}>{demo.name}</option>
+                        ))}
+                      </select>
+                      <p className="laboratory-demo-file"><FileText size={17} /> {selectedDemo?.file}</p>
+                      <p className="laboratory-demo-note">Seul ce CV fictif est utilisé. L’analyse prend l’offre publiée sélectionnée à droite et sa grille associée.</p>
+                    </>
+                  ) : analysisMode === 'application' ? <label>CV du candidat</label> : (
                     <>
                       <label className="laboratory-upload-label" htmlFor="customCv"><Upload size={18} /> Choisir un CV PDF (10 Mo maximum)</label>
                       <input id="customCv" className="laboratory-file-input" type="file" accept="application/pdf,.pdf" onChange={(event) => { setUploadedCv(event.target.files?.[0] || null); setResult(null); setError('') }} />
@@ -249,11 +293,11 @@ export default function CompanyLaboratory() {
                       <p className="laboratory-cv-name"><FileText size={17} /> {uploadedCv.name}</p>
                       {uploadedCvUrl && <iframe className="laboratory-cv-preview" src={uploadedCvUrl} title={`Aperçu de ${uploadedCv.name}`} />}
                     </>
-                  ) : <div className="laboratory-cv-empty">{analysisMode === 'application' ? 'Aucun CV PDF n’est associé à cette candidature.' : 'Sélectionnez un fichier PDF à analyser.'}</div>}
+                  ) : analysisMode !== 'demo' ? <div className="laboratory-cv-empty">{analysisMode === 'application' ? 'Aucun CV PDF n’est associé à cette candidature.' : 'Sélectionnez un fichier PDF à analyser.'}</div> : null}
                 </div>
                 <div className="laboratory-reference-column">
                   <label htmlFor="referenceOffer">Offre de référence</label>
-                  <select id="referenceOffer" value={selectedOfferId} onChange={(event) => setSelectedOfferId(event.target.value)} disabled={loading || offers.length === 0}>
+                  <select id="referenceOffer" value={selectedOfferId} onChange={(event) => { setSelectedOfferId(event.target.value); setResult(null); setError('') }} disabled={loading || offers.length === 0}>
                     {offers.length === 0 && <option value="">Aucune offre publiée</option>}
                     {offers.map((offer) => <option value={offer.id} key={offer.id}>{offer.title}</option>)}
                   </select>
@@ -273,9 +317,9 @@ export default function CompanyLaboratory() {
                     {scoring.map(([label, points]) => <span key={label}>{label}<b>{points} pts</b></span>)}
                   </div>
                   <button className="laboratory-submit" type="submit" disabled={analyzing || loading || offers.length === 0 || (analysisMode === 'application' && !selectedApplication?.cvId)}>
-                    <Sparkles size={18} /> {analyzing ? 'Analyse en cours…' : 'Lancer l’analyse'}
+                    <Sparkles size={18} /> {analyzing ? 'Analyse en cours…' : analysisMode === 'demo' ? 'Analyser ce CV avec cette offre' : 'Lancer l’analyse'}
                   </button>
-                  <small className="laboratory-api-note">{analysisMode === 'application' ? 'Le résultat est rattaché à cette candidature.' : 'Le CV est analysé temporairement et supprimé après traitement.'}</small>
+                  <small className="laboratory-api-note">{analysisMode === 'demo' ? 'Données de CV fictives. En mode Gemini gratuit, le texte de l’offre publiée est aussi transmis à Google.' : analysisMode === 'application' ? 'Le résultat est rattaché à cette candidature.' : 'Le CV est analysé temporairement et supprimé après traitement.'}</small>
                 </div>
               </form>
               {result && <section className="laboratory-result" aria-live="polite">

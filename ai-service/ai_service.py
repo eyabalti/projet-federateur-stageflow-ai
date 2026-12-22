@@ -34,16 +34,6 @@ SYNTHETIC_CV_FIXTURES = (
     "cv_06_nour_benyoussef.pdf",
     "cv_demo_rubric_data_100.pdf",
 )
-SYNTHETIC_OFFER_FIXTURES = (
-    "offre_01_java_abc_technologie.txt",
-    "offre_02_web_react.txt",
-    "offre_03_data_python.txt",
-)
-SYNTHETIC_RUBRIC_FIXTURES = (
-    "offre_01_java.json",
-    "offre_02_react.json",
-    "offre_03_data.json",
-)
 SEMANTIC_SYSTEM_PROMPT = (
     "Tu analyses un CV pour appliquer une grille d'évaluation, pas pour "
     "prendre une décision de recrutement. Lis le CV en français ou en anglais "
@@ -1028,50 +1018,23 @@ def request_gemini_semantic_analysis(
 
 
 @lru_cache(maxsize=1)
-def _synthetic_fixture_data() -> tuple[
-    frozenset[str], frozenset[str], frozenset[str]
-]:
-    cv_texts = frozenset(
+def _synthetic_cv_texts() -> frozenset[str]:
+    return frozenset(
         extract_text(DATA_DIRECTORY / filename)
         for filename in SYNTHETIC_CV_FIXTURES
         if (DATA_DIRECTORY / filename).is_file()
     )
-    offer_texts = frozenset(
-        extract_text(DATA_DIRECTORY / filename)
-        for filename in SYNTHETIC_OFFER_FIXTURES
-        if (DATA_DIRECTORY / filename).is_file()
-    )
-    rubric_values = frozenset(
-        json.dumps(
-            json.loads((DATA_DIRECTORY / "rubrics" / filename).read_text(
-                encoding="utf-8"
-            )),
-            ensure_ascii=False,
-            sort_keys=True,
-        )
-        for filename in SYNTHETIC_RUBRIC_FIXTURES
-        if (DATA_DIRECTORY / "rubrics" / filename).is_file()
-    )
-    return cv_texts, offer_texts, rubric_values
 
 
-def ensure_gemini_demo_inputs(
-    cv_text: str, offer_text: str, rubric: dict[str, Any]
-) -> None:
+def ensure_gemini_demo_cv(cv_text: str) -> None:
     if os.getenv("AI_SEMANTIC_PROVIDER", "ollama").strip().lower() != "gemini":
         return
 
-    synthetic_cvs, synthetic_offers, synthetic_rubrics = _synthetic_fixture_data()
-    rubric_value = json.dumps(rubric, ensure_ascii=False, sort_keys=True)
-    if (
-        cv_text not in synthetic_cvs
-        or offer_text not in synthetic_offers
-        or rubric_value not in synthetic_rubrics
-    ):
+    if cv_text not in _synthetic_cv_texts():
         raise AnalysisError(
-            "Le mode Gemini gratuit est réservé aux CV, offres et grilles "
-            "fictifs fournis dans le dossier data/. Les candidatures réelles sont "
-            "bloquées et ne sont pas transmises à Gemini."
+            "Le mode Gemini gratuit est réservé aux CV fictifs fournis dans "
+            "le dossier data/. Les CV réels sont bloqués et ne sont pas "
+            "transmis à Gemini."
         )
 
 
@@ -1162,7 +1125,7 @@ def evaluate_rubric_semantically(
     offer_text: str,
     rubric: dict[str, Any],
 ) -> tuple[dict[str, float], list[str], list[str], list[CriterionResult]]:
-    ensure_gemini_demo_inputs(cv_text, offer_text, rubric)
+    ensure_gemini_demo_cv(cv_text)
     expected_keys: set[tuple[Category, int]] = {
         (category, index)
         for category in CATEGORY_MAX

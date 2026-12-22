@@ -202,6 +202,25 @@ public class AnalysisService {
         }
     }
 
+    public AiPredictResponse analyzeSyntheticCv(String cvId, UUID offerId, UUID requestedBy) {
+        var offer = offerRepository.findById(offerId)
+            .orElseThrow(() -> new ResourceNotFoundException("Offre introuvable."));
+        if (!offer.getCompanyId().equals(requestedBy)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette offre ne concerne pas votre entreprise.");
+        }
+        if (!"PUBLISHED".equals(offer.getStatus())) {
+            throw new IllegalArgumentException("Choisissez une offre publiée pour analyser ce CV fictif.");
+        }
+        String offerText = String.join("\n",
+            offer.getTitle(),
+            offer.getDomain() == null ? "" : offer.getDomain(),
+            offer.getDescription() == null ? "" : offer.getDescription());
+        String rubricName = Path.of(rubricPathFor(offer.getTitle(), offer.getDomain()))
+            .getFileName()
+            .toString();
+        return aiClientService.predictDemo(cvId, offer.getTitle(), offerText, rubricName);
+    }
+
     private void deleteTemporaryFile(Path file) {
         if (file == null) return;
         try {

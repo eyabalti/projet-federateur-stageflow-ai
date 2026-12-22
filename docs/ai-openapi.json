@@ -236,6 +236,45 @@
         }
       }
     },
+    "/predict/demo": {
+      "post": {
+        "summary": "Analyser un CV fictif avec une offre publiée",
+        "description": "Utilise un CV fictif préchargé et l'offre fournie par le backend.",
+        "operationId": "predict_demo_predict_demo_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_demo_predict_demo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIAnalysisResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Home",
@@ -690,6 +729,38 @@
           "latency_ms"
         ],
         "title": "AnalysisResponse"
+      },
+      "Body_predict_demo_predict_demo_post": {
+        "properties": {
+          "cv_id": {
+            "type": "string",
+            "title": "Cv Id"
+          },
+          "offer_title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Offer Title"
+          },
+          "offer_text": {
+            "type": "string",
+            "maxLength": 50000,
+            "minLength": 1,
+            "title": "Offer Text"
+          },
+          "rubric_name": {
+            "type": "string",
+            "title": "Rubric Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv_id",
+          "offer_title",
+          "offer_text",
+          "rubric_name"
+        ],
+        "title": "Body_predict_demo_predict_demo_post"
       },
       "Body_predict_files_predict_files_post": {
         "properties": {

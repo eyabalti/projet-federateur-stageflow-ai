@@ -134,4 +134,60 @@ class AiClientServiceTests {
         assertEquals("Le micro-service IA n’a pas répondu dans le délai autorisé.", exception.getReason());
         server.verify();
     }
+
+    @Test
+    void sendsSyntheticCvAndSelectedCompanyOfferToAiService() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://localhost:8000");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        AiClientService service = new AiClientService(builder.build(), new ObjectMapper());
+        server.expect(requestTo("http://localhost:8000/predict/demo"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_FORM_URLENCODED))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("cv_id=cv-yassine-ben-ali")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("offer_title=Stage+React+publi%C3%A9")))
+            .andRespond(withStatus(HttpStatus.OK)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                    {
+                      "candidate_name": "Yassine Ben Ali",
+                      "offer_title": "Stage React publié",
+                      "rubric_name": "Grille React",
+                      "rubric_version": 1,
+                      "model_version": "Gemini",
+                      "score_competences": 30,
+                      "score_experiences": 15,
+                      "score_projets": 8,
+                      "score_formation": 5,
+                      "score_total": 58,
+                      "competences_presentes": ["JavaScript"],
+                      "competences_manquantes": ["React"],
+                      "latency_ms": 1200,
+                      "details": []
+                    }
+                    """));
+
+        var result = service.predictDemo(
+            "cv-yassine-ben-ali",
+            "Stage React publié",
+            "Stage React publié\nDévelopper une interface.",
+            "offre_02_react.json"
+        );
+
+        assertEquals("Stage React publié", result.offerTitle());
+        assertEquals(58, result.scoreTotal());
+        server.verify();
+    }
+
+    @Test
+    void rejectsUnknownSyntheticCvBeforeCallingAiService() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://localhost:8000");
+        AiClientService service = new AiClientService(builder.build(), new ObjectMapper());
+
+        ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> service.predictDemo("cv-inapproprie-test", "Offre", "Texte", "offre_01_java.json")
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+    }
 }

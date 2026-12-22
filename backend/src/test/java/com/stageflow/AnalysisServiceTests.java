@@ -140,4 +140,65 @@ class AnalysisServiceTests {
         verify(aiClientService, never()).predict(any());
         verify(analysisPersistenceService, never()).startAnalysis(any(), any(), any(), any());
     }
+
+    @Test
+    void syntheticCvAnalysisUsesTheCompanyPublishedOffer() {
+        UUID offerId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        Offer offer = mock(Offer.class);
+        when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
+        when(offer.getCompanyId()).thenReturn(companyId);
+        when(offer.getStatus()).thenReturn("PUBLISHED");
+        when(offer.getTitle()).thenReturn("Stage développeur React");
+        when(offer.getDomain()).thenReturn("Frontend");
+        when(offer.getDescription()).thenReturn("Développer une interface React.");
+        AiPredictResponse expected = new AiPredictResponse(
+            "Yassine Ben Ali",
+            "Stage développeur React",
+            "Grille React",
+            1,
+            "Gemini",
+            30,
+            15,
+            8,
+            5,
+            58,
+            List.of("JavaScript"),
+            List.of("React"),
+            1200.0,
+            List.of()
+        );
+        when(aiClientService.predictDemo(
+            "cv-yassine-ben-ali",
+            "Stage développeur React",
+            "Stage développeur React\nFrontend\nDévelopper une interface React.",
+            "offre_02_react.json"
+        )).thenReturn(expected);
+
+        var result = service.analyzeSyntheticCv("cv-yassine-ben-ali", offerId, companyId);
+
+        assertEquals(expected, result);
+        verify(aiClientService).predictDemo(
+            "cv-yassine-ben-ali",
+            "Stage développeur React",
+            "Stage développeur React\nFrontend\nDévelopper une interface React.",
+            "offre_02_react.json"
+        );
+        verify(analysisPersistenceService, never()).startAnalysis(any(), any(), any(), any());
+    }
+
+    @Test
+    void syntheticCvAnalysisRejectsOffersOwnedByAnotherCompany() {
+        UUID offerId = UUID.randomUUID();
+        UUID companyId = UUID.randomUUID();
+        Offer offer = mock(Offer.class);
+        when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
+        when(offer.getCompanyId()).thenReturn(UUID.randomUUID());
+
+        assertThrows(
+            org.springframework.web.server.ResponseStatusException.class,
+            () -> service.analyzeSyntheticCv("cv-yassine-ben-ali", offerId, companyId)
+        );
+        verify(aiClientService, never()).predictDemo(any(), any(), any(), any());
+    }
 }

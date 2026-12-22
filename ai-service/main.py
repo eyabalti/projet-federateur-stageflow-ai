@@ -18,6 +18,14 @@ RUBRIC_NAMES = {
     "offre_02_react.json",
     "offre_03_data.json",
 }
+DEMO_CV_TEST_IDS = frozenset({
+    "cv-yassine-ben-ali",
+    "cv-mariem-jlassi",
+    "cv-omar-trabelsi",
+    "cv-ines-mansouri",
+    "cv-karim-dridi",
+    "cv-nour-ben-youssef",
+})
 sys.path.insert(0, str(AI_FOLDER))
 
 from ai_service import AIService, AnalysisError, SemanticEngineError
@@ -197,6 +205,51 @@ TESTS = {
         "rubric": "data/rubrics/offre_01_java.json",
     },
 }
+
+
+@app.post(
+    "/predict/demo",
+    response_model=AIAnalysisResult,
+    summary="Analyser un CV fictif avec une offre publiée",
+    description="Utilise un CV fictif préchargé et l'offre fournie par le backend.",
+)
+async def predict_demo(
+    cv_id: Annotated[str, Form()],
+    offer_title: Annotated[str, Form(min_length=5, max_length=200)],
+    offer_text: Annotated[str, Form(min_length=1, max_length=50000)],
+    rubric_name: Annotated[str, Form()],
+):
+    if cv_id not in DEMO_CV_TEST_IDS:
+        raise HTTPException(status_code=422, detail="CV fictif de démonstration inconnu.")
+    if rubric_name not in RUBRIC_NAMES:
+        raise HTTPException(status_code=422, detail="Grille d’évaluation inconnue.")
+    if not offer_title.strip() or not offer_text.strip():
+        raise HTTPException(status_code=422, detail="L’offre publiée est obligatoire.")
+
+    test = TESTS[cv_id]
+    cv_path = ROOT / test["cv"]
+    rubric_path = RUBRIC_DIRECTORY / rubric_name
+    if not cv_path.is_file():
+        raise HTTPException(status_code=422, detail="CV fictif de démonstration introuvable.")
+    if not rubric_path.is_file():
+        raise HTTPException(status_code=422, detail="Grille d’évaluation introuvable.")
+
+    try:
+        with TemporaryDirectory(prefix="stageflow-demo-") as temporary_directory:
+            offer_path = Path(temporary_directory) / "company-offer.txt"
+            offer_path.write_text(offer_text, encoding="utf-8")
+            analysis_input = AnalysisInput(
+                cv_path=cv_path,
+                offer_path=offer_path,
+                rubric_path=rubric_path,
+                candidate_name=test["candidate"],
+                offer_title=offer_title.strip(),
+            )
+            return await run_in_threadpool(AIService().analyze, analysis_input)
+    except SemanticEngineError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+    except AnalysisError as error:
+        raise HTTPException(status_code=422, detail=str(error))
 
 
 @app.get("/")
