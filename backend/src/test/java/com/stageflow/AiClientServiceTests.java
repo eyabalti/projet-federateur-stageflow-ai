@@ -88,6 +88,30 @@ class AiClientServiceTests {
     }
 
     @Test
+    void preservesUnavailableSemanticEngineDetail() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://localhost:8000");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        AiClientService service = new AiClientService(builder.build(), new ObjectMapper());
+        server.expect(requestTo("http://localhost:8000/predict/files"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"detail\":\"Le moteur sémantique local Ollama est indisponible.\"}"));
+
+        ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> service.predict(request)
+        );
+
+        assertEquals(503, exception.getStatusCode().value());
+        assertEquals(
+            "Erreur du moteur IA : Le moteur sémantique local Ollama est indisponible.",
+            exception.getReason()
+        );
+        server.verify();
+    }
+
+    @Test
     void mapsAiSocketTimeoutToGatewayTimeout() {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://localhost:8000");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

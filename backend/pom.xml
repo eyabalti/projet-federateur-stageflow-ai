@@ -83,12 +83,6 @@
 			<scope>test</scope>
 		</dependency>
 
-<!-- Envoi email SMTP pour Ethereal -->
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-mail</artifactId>
-</dependency>
-
 <!-- Spring Web : RestClient et API HTTPS -->
 <dependency>
     <groupId>org.springframework.boot</groupId>

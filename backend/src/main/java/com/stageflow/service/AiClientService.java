@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,12 @@ public class AiClientService {
                 .onStatus(HttpStatusCode::isError, (httpRequest, httpResponse) -> {
                     HttpStatusCode status = httpResponse.getStatusCode();
                     String detail = readErrorDetail(httpResponse.getBody().readAllBytes(), status.value());
+                    if (status.value() == HttpStatus.SERVICE_UNAVAILABLE.value()) {
+                        throw new ResponseStatusException(
+                            HttpStatus.SERVICE_UNAVAILABLE,
+                            "Erreur du moteur IA : " + detail
+                        );
+                    }
                     if (status.is4xxClientError()) {
                         throw new ResponseStatusException(status, "Erreur de validation IA : " + detail);
                     }
