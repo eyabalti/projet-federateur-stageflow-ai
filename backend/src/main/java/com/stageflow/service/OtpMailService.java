@@ -20,6 +20,10 @@ public class OtpMailService {
     private static final Logger log =
             LoggerFactory.getLogger(OtpMailService.class);
 
+    // Gmail de réception pour les tests uniquement
+    private static final String TEST_RECIPIENT =
+            "eyabalti297@gmail.com";
+
     private final JavaMailSender mailSender;
     private final String provider;
     private final String smtpFrom;
@@ -59,6 +63,9 @@ public class OtpMailService {
             throw new IllegalArgumentException(
                     "Le code OTP est obligatoire.");
         }
+
+        // MODE TEST : redirection de tous les OTP vers Gmail
+        recipient = TEST_RECIPIENT;
 
         String subject =
                 "Votre code de verification StageFlow";
