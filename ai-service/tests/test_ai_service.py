@@ -203,6 +203,7 @@ def test_evaluate_skills_and_categories_support_any_all_and_invalid_modes():
 
 
 def test_semantic_request_validates_ollama_configuration(monkeypatch):
+    monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "ollama")
     rubric = _rubric()
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://example.com")
     with pytest.raises(SemanticEngineError, match="HTTP en local ou HTTPS"):
@@ -228,6 +229,7 @@ def test_semantic_request_validates_ollama_configuration(monkeypatch):
 
 
 def test_semantic_request_builds_payload_and_parses_response(monkeypatch):
+    monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "ollama")
     monkeypatch.setenv("OLLAMA_BASE_URL", "https://ollama.example.com/")
     monkeypatch.setenv("OLLAMA_MODEL", "test-model")
     monkeypatch.setenv("OLLAMA_TIMEOUT_SECONDS", "2")
@@ -286,6 +288,7 @@ def test_semantic_request_builds_payload_and_parses_response(monkeypatch):
 def test_semantic_request_wraps_transport_and_decode_failures(
     monkeypatch, failure, expected
 ):
+    monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "ollama")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
     monkeypatch.setattr(ai_service, "urlopen", lambda *args, **kwargs: (_ for _ in ()).throw(failure))
     with pytest.raises(SemanticEngineError, match=expected):
@@ -293,6 +296,7 @@ def test_semantic_request_wraps_transport_and_decode_failures(
 
 
 def test_semantic_request_rejects_invalid_model_response(monkeypatch):
+    monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "ollama")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
     class Response:
@@ -316,6 +320,105 @@ def test_semantic_request_rejects_invalid_model_response(monkeypatch):
     monkeypatch.setattr(ai_service, "urlopen", lambda *args, **kwargs: MissingContent())
     with pytest.raises(SemanticEngineError, match="format attendu"):
         ai_service.request_ollama_semantic_analysis("cv", "offer", _rubric())
+
+
+def test_gemini_demo_mode_allows_only_repository_fixtures(monkeypatch):
+    monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "gemini")
+    cv_text = ai_service.extract_text(
+        ai_service.DATA_DIRECTORY / "cv_01_yassine_benali.pdf"
+    )
+    offer_text = ai_service.extract_text(
+        ai_service.DATA_DIRECTORY / "offre_01_java_abc_technologie.txt"
+    )
+    rubric = ai_service.load_rubric(
+        ai_service.DATA_DIRECTORY / "rubrics" / "offre_01_java.json"
+    )
+
+    ai_service.ensure_gemini_demo_inputs(cv_text, offer_text, rubric)
+
+    with pytest.raises(AnalysisError, match="mode Gemini gratuit"):
+        ai_service.evaluate_rubric_semantically(
+            "CV d'une candidature réelle", offer_text, rubric
+        )
+    with pytest.raises(AnalysisError, match="ne sont pas transmises à Gemini"):
+        ai_service.ensure_gemini_demo_inputs(
+            cv_text, offer_text + "\nDonnée privée", rubric
+        )
+    with pytest.raises(AnalysisError, match="grilles fictifs"):
+        ai_service.ensure_gemini_demo_inputs(cv_text, offer_text, _rubric())
+
+
+def test_gemini_request_builds_payload_and_parses_response(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-secret")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-test")
+    monkeypatch.setenv("GEMINI_TIMEOUT_SECONDS", "3")
+    response_body = json.dumps({
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "text": json.dumps({
+                        "criteria": [{
+                            "category": "competences",
+                            "criterion_index": 0,
+                            "matched": True,
+                            "evidence": ["Python"],
+                        }]
+                    })
+                }]
+            }
+        }]
+    }).encode()
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return response_body
+
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["request"] = request
+        captured["timeout"] = timeout
+        return Response()
+
+    monkeypatch.setattr(ai_service, "urlopen", fake_urlopen)
+    result = ai_service.request_gemini_semantic_analysis(
+        "synthetic cv", "synthetic offer", _rubric(), {("competences", 0)}
+    )
+
+    request = captured["request"]
+    assert result.criteria[0].evidence == ["Python"]
+    assert captured["timeout"] == 3
+    assert request.full_url.endswith("/models/gemini-test:generateContent")
+    assert request.get_header("X-goog-api-key") == "test-secret"
+    payload = json.loads(request.data)
+    assert payload["generationConfig"]["responseMimeType"] == "application/json"
+    assert "responseJsonSchema" in payload["generationConfig"]
+
+
+def test_gemini_request_requires_api_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(SemanticEngineError, match="GEMINI_API_KEY"):
+        ai_service.request_gemini_semantic_analysis("cv", "offer", _rubric())
+
+
+def test_semantic_request_dispatches_to_gemini(monkeypatch):
+    monkeypatch.setenv("AI_SEMANTIC_PROVIDER", "gemini")
+    expected = _all_decisions(_rubric())
+    monkeypatch.setattr(
+        ai_service,
+        "request_gemini_semantic_analysis",
+        lambda *args, **kwargs: expected,
+    )
+
+    assert ai_service.request_semantic_analysis(
+        "synthetic cv", "synthetic offer", _rubric()
+    ) is expected
 
 
 def test_find_semantic_source_evidence_confirms_quote_and_overlap():

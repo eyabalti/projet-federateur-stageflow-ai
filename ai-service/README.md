@@ -5,7 +5,7 @@ Responsable : Yasmin Souiki.
 
 ## Rôle dans l'architecture
 - Reçoit le texte d'un CV et celui d'une offre
-- Utilise Ollama local pour reconnaître les compétences et expériences par leur sens, pas seulement par des mots-clés
+- Utilise Ollama (par défaut) ou Gemini pour reconnaître les compétences et expériences par leur sens, pas seulement par des mots-clés
 - Rassemble les rubriques répétées dans les CV à plusieurs colonnes et reconnaît notamment « stagiaire » comme preuve d'un stage réalisé, sans compter une simple recherche de stage
 - Complète l'analyse des projets par un lexique informatique, vérifié uniquement dans la section projets; un critère Web ou Data exige des indices de ce domaine
 - Vérifie chaque point attribué avec une citation exacte du CV
@@ -15,12 +15,16 @@ Responsable : Yasmin Souiki.
 
 Le modèle par défaut est `llama3.2:3b`. Il doit être installé et le serveur Ollama doit être actif avant une analyse. Configurez `OLLAMA_MODEL`, `OLLAMA_BASE_URL` et `OLLAMA_TIMEOUT_SECONDS` dans `.env`. En local, HTTP est accepté uniquement pour les hôtes locaux. En production, configurez une URL HTTPS vers un serveur Ollama que vous contrôlez; le texte des CV et des offres lui sera transmis pour l'inférence. Protégez ce serveur derrière HTTPS et configurez `OLLAMA_API_KEY` pour transmettre un jeton Bearer si votre point d'accès en exige un. Ne rendez pas une instance Ollama non authentifiée accessible publiquement. Dans Render, définissez ces variables dans les paramètres du service IA, puis définissez `AI_TIMEOUT_SECONDS` du backend à une valeur supérieure au délai d'inférence. Une absence d'Ollama est signalée par HTTP 503, sans repli silencieux vers le moteur lexical.
 
+### Démo gratuite Gemini (données fictives uniquement)
+
+Dans les variables d'environnement du service IA, définissez `AI_SEMANTIC_PROVIDER=gemini`, `GEMINI_API_KEY` (clé créée dans [Google AI Studio](https://aistudio.google.com/app/apikey)), et au besoin `GEMINI_MODEL=gemini-3.5-flash-lite` et `GEMINI_TIMEOUT_SECONDS=120`. Le modèle dispose d'un niveau gratuit, mais Google peut utiliser les données soumises pour améliorer ses produits : **n'envoyez jamais de CV réel, de données personnelles ou d'offre confidentielle**. Le mode Gemini refuse toute analyse, y compris l'API texte, sauf si le CV, l'offre et la grille correspondent aux fichiers fictifs inclus dans `data/`. Utilisez les cas de test Swagger `/tests` puis `/tests/{test_id}/run`; l'import de CV réels reste bloqué. Gardez `GEMINI_API_KEY` dans les secrets Render, jamais dans le dépôt.
+
 Sur la machine de développement, le benchmark local a observé environ 59 à 125 secondes par analyse; la durée varie selon le matériel et le nombre de critères à relancer. Le délai du backend Spring doit être supérieur au délai configuré pour Ollama.
 
 ## Informations techniques
 | Élément | Valeur |
 |---|---|
-| Moteur sémantique | Ollama local ou distant HTTPS (`llama3.2:3b` par défaut) |
+| Moteur sémantique | Ollama (`llama3.2:3b` par défaut) ou Gemini démo fictive |
 | Langage | Python 3 |
 | Framework | FastAPI |
 | Port local | 8000 |

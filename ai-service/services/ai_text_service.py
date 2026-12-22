@@ -2,9 +2,9 @@ import time
 from pathlib import Path
 
 from ai_service import (
-    MODEL_VERSION,
     calculate_similarity,
     evaluate_rubric_semantically,
+    get_model_version,
     load_rubric,
 )
 
@@ -39,7 +39,7 @@ def analyze_text(
     return {
         "candidate_name": candidate_name,
         "offer_title": offer_title,
-        "model_version": MODEL_VERSION,
+        "model_version": get_model_version(),
         "score_total": int(total),
         "score_competences": int(score_skills),
         "score_experiences": int(score_experience),
